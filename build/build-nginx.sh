@@ -52,7 +52,9 @@ NJS_OPENSSL=NO NJS_LIBXSLT=NO NJS_ZLIB=NO NJS_QUICKJS=NO \
     --with-cc-opt="-O2 -g -fstack-protector-strong -D_FORTIFY_SOURCE=2 -fPIE" \
     --with-ld-opt="-Wl,-z,relro -Wl,-z,now -pie" \
     --with-pcre="$WORK/pcre2-${PCRE2_VERSION}" \
+    --with-pcre-opt="-fPIC" \
     --with-zlib="$WORK/zlib-${ZLIB_VERSION}" \
+    --with-zlib-opt="-fPIC" \
     --with-openssl="$WORK/Tongsuo-${TONGSUO_VERSION}" \
     --with-openssl-opt="enable-ntls no-shared -fPIC" \
     --with-ntls \
