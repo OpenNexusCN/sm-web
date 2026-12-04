@@ -252,7 +252,7 @@ function siteForm(site) {
   const isEdit = !!site;
   const mode = site ? site.mode : "path";
   const id = el("input", { value: site ? site.id : "" });
-  const modeSel = el("select", {}, ...["path", "ip", "host", "alias", "stream"].map((m) =>
+  const modeSel = el("select", {}, ...["path", "ip", "host", "alias", "stream", "custom"].map((m) =>
     el("option", { value: m, text: m, selected: m === mode })));
   const path = el("input", { value: site ? (site.path || "/") : "/app/" });
   const upstream = el("input", { value: site && site.upstreams && site.upstreams[0] ? site.upstreams[0].url : "http://127.0.0.1:8080" });
@@ -262,6 +262,7 @@ function siteForm(site) {
   const ws = el("input", { type: "checkbox", checked: site ? !!site.websocket : true });
   const shield = el("input", { value: site ? (site.shield_profile || "") : "java-strict" });
   const cert = el("input", { value: site ? (site.cert || "/opt/apps/wukong/certs/default") : "/opt/apps/wukong/certs/default" });
+  const customFile = el("input", { value: site ? (site.custom_file || "") : "/opt/apps/wukong/conf/nginx/custom/legacy.conf" });
   const apply = el("input", { type: "checkbox", checked: false });
 
   const form = el("form", {},
@@ -275,6 +276,7 @@ function siteForm(site) {
     el("label", { class: "inline" }, ws, "启用 WebSocket / WSS"),
     field("防护 profile", shield),
     field("证书目录", cert),
+    field("自定义 location 文件（custom 模式）", customFile),
     el("label", { class: "inline" }, apply, "保存后立即应用（reload）"),
     el("div", { class: "row end" },
       el("button", { class: "btn primary", type: "submit", text: isEdit ? "保存" : "创建" }),
@@ -292,6 +294,7 @@ function siteForm(site) {
       websocket_path: ws.checked ? (m === "ip" ? "/ws/" : path.value.trim().replace(/\/$/, "") + "/ws/") : "",
       tls_profile: site ? (site.tls_profile || "dual") : "dual",
       cert: cert.value.trim(),
+      custom_file: customFile.value.trim(),
       shield_profile: shield.value.trim(),
       upstreams: [{ url: upstream.value.trim(), weight: 1 }],
       server_names: hostnames.value.split(",").map((x) => x.trim()).filter(Boolean),

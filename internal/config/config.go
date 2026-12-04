@@ -58,8 +58,9 @@ type TLSProfile struct {
 // Site is one logical backend entry.
 type Site struct {
 	ID              string     `json:"id"`
-	Mode            string     `json:"mode"` // ip | path | alias | host | stream
+	Mode            string     `json:"mode"` // ip | path | alias | host | stream | custom
 	Path            string     `json:"path"`
+	CustomFile      string     `json:"custom_file"`
 	StripPrefix     bool       `json:"strip_prefix"`
 	WebSocket       bool       `json:"websocket"`
 	WebSocketPath   string     `json:"websocket_path"`

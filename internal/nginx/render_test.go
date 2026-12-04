@@ -161,3 +161,34 @@ func TestProxyPassUnix(t *testing.T) {
 		t.Fatalf("unix proxy_pass = %q", got)
 	}
 }
+
+func TestRenderCustomSite(t *testing.T) {
+	cfg := testConfig()
+	cfg.Routing.DefaultSite = "legacy"
+	cfg.Sites = []config.Site{{
+		ID: "legacy", Mode: "custom",
+		CustomFile: "/opt/apps/wukong/conf/nginx/custom/legacy.conf",
+		TLSProfile: "dual", Cert: "/opt/apps/wukong/certs/default",
+	}}
+	cfg.ApplyDefaults()
+	if err := cfg.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	out, err := Render(cfg, DefaultOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := string(out)
+	for _, want := range []string{
+		"listen 18443 ssl default_server;",
+		"include /opt/apps/wukong/conf/nginx/custom/legacy.conf;",
+		"proxy_hide_header Server;",
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q:\n%s", want, got)
+		}
+	}
+	if strings.Contains(got, "return 404;") {
+		t.Fatalf("custom default should not emit 404 server:\n%s", got)
+	}
+}

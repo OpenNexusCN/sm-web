@@ -71,7 +71,7 @@ fi
 [ -x "$BIN_SRC/wukong" ] || { echo "missing $BIN_SRC/wukong; run make nginx/go first" >&2; exit 1; }
 
 log "creating directories under $PREFIX"
-for d in bin conf/nginx conf/shield conf/knock/actions conf/knock/clients.d conf/firewall conf/systemd \
+for d in bin conf/nginx conf/nginx/custom conf/shield conf/knock/actions conf/knock/clients.d conf/firewall conf/systemd \
          certs logs run cache data share/errors share/njs njs tools; do
     run mkdir -p "$PREFIX/$d"
 done

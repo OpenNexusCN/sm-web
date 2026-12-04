@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "brand": "wukong",
+  "listen": {
+    "https": 443,
+    "http": 80,
+    "ipv6": true,
+    "admin": "127.0.0.1:8443"
+  },
+  "routing": {
+    "mode": "ip",
+    "default_site": "legacy"
+  },
+  "tls": {
+    "default_profile": "dual",
+    "profiles": {
+      "dual": {
+        "ntls": true,
+        "tls12": true,
+        "tls13": true,
+        "hsts": 31536000,
+        "sm_ciphers": "ECC-SM2-SM4-GCM-SM3:ECDHE-SM2-SM4-GCM-SM3:ECC-SM2-SM4-CBC-SM3:ECDHE-SM2-SM4-CBC-SM3",
+        "ciphers": "ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305",
+        "curves": "X25519:prime256v1:secp384r1"
+      }
+    }
+  },
+  "sites": [
+    {
+      "id": "legacy",
+      "mode": "custom",
+      "custom_file": "/opt/apps/wukong/conf/nginx/custom/legacy.conf",
+      "server_names": [],
+      "tls_profile": "dual",
+      "cert": "/opt/apps/wukong/certs/default"
+    }
+  ],
+  "knock": {
+    "enabled": false
+  },
+  "firewall": {
+    "backend": "auto",
+    "default_policy": "drop",
+    "allow_ports": [80, 443],
+    "allow_cidrs": ["127.0.0.1/32", "::1/128"],
+    "management_ports": [22]
+  },
+  "guard": {
+    "enabled": true,
+    "ban_ttl": 600,
+    "thresholds": [{ "window": 60, "hits": 20, "ttl": 600 }]
+  },
+  "logs": {
+    "access_log": "/opt/apps/wukong/logs/access.log",
+    "error_log": "/opt/apps/wukong/logs/error.log",
+    "keep": 14
+  }
+}

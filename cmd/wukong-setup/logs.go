@@ -77,7 +77,7 @@ func runDirs(args []string) {
 		}
 	}
 	dirs := map[string]os.FileMode{
-		"bin": 0o750, "conf/nginx": 0o750, "conf/shield": 0o750,
+		"bin": 0o750, "conf/nginx": 0o750, "conf/nginx/custom": 0o750, "conf/shield": 0o750,
 		"conf/knock/actions": 0o750, "conf/knock/clients.d": 0o750,
 		"conf/firewall": 0o750, "conf/systemd": 0o750,
 		"certs": 0o700, "logs": 0o770, "run": 0o770, "cache": 0o770,

@@ -69,12 +69,16 @@ func (c *Config) Validate() error {
 	seen := make(map[string]bool, len(c.Sites))
 	pathSeen := make(map[string]bool)
 	ipSites := 0
+	customSites := 0
 	for i := range c.Sites {
 		if err := validateSite(&c.Sites[i], c); err != nil {
 			return fmt.Errorf("site %q: %w", c.Sites[i].ID, err)
 		}
 		if c.Sites[i].Mode == "ip" {
 			ipSites++
+		}
+		if c.Sites[i].Mode == "custom" {
+			customSites++
 		}
 		if seen[c.Sites[i].ID] {
 			return fmt.Errorf("duplicate site id %q", c.Sites[i].ID)
@@ -89,6 +93,9 @@ func (c *Config) Validate() error {
 	}
 	if ipSites > 1 {
 		return fmt.Errorf("at most one ip-mode site is supported")
+	}
+	if customSites > 1 || (customSites == 1 && len(c.Sites) != 1) {
+		return fmt.Errorf("custom mode currently supports a single site only")
 	}
 	if err := validateLogs(c.Logs); err != nil {
 		return err
@@ -161,7 +168,7 @@ func validateSite(s *Site, c *Config) error {
 		return fmt.Errorf("invalid id")
 	}
 	switch s.Mode {
-	case "ip", "path", "alias", "host", "stream":
+	case "ip", "path", "alias", "host", "stream", "custom":
 	default:
 		return fmt.Errorf("invalid mode %q", s.Mode)
 	}
@@ -173,6 +180,13 @@ func validateSite(s *Site, c *Config) error {
 	}
 	if s.ShieldProfile != "" && !siteIDRe.MatchString(s.ShieldProfile) {
 		return fmt.Errorf("invalid shield_profile %q", s.ShieldProfile)
+	}
+
+	if s.Mode == "custom" {
+		if !safePath(s.CustomFile) {
+			return fmt.Errorf("custom mode requires an absolute custom_file")
+		}
+		return nil
 	}
 
 	if s.Mode == "stream" {

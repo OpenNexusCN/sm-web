@@ -140,13 +140,13 @@ func Render(cfg *config.Config, opt Options) ([]byte, error) {
 		w("")
 	}
 
-	// Default server: ip site + path sites share one certificate.
-	defaultSites := defaultServerSites(cfg)
-	{
-		profileName, cert := defaultTLS(cfg)
-		profile, ok := cfg.TLS.Profiles[profileName]
+	// A custom site is a single server with raw location blocks included from
+	// a file. It is intended for migrating existing business nginx configs
+	// without rewriting each location.
+	if custom := customSite(cfg); custom != nil {
+		profile, ok := cfg.TLS.Profiles[custom.TLSProfile]
 		if !ok {
-			return nil, fmt.Errorf("tls profile %q not found", profileName)
+			return nil, fmt.Errorf("tls profile %q not found for site %s", custom.TLSProfile, custom.ID)
 		}
 		w("    server {")
 		w("        listen %d ssl default_server;", cfg.Listen.HTTPS)
@@ -154,19 +154,48 @@ func Render(cfg *config.Config, opt Options) ([]byte, error) {
 			w("        listen [::]:%d ssl default_server;", cfg.Listen.HTTPS)
 		}
 		w("        http2 on;")
-		w("        server_name _;")
-		writeTLS(&b, profile, cert)
+		if len(custom.ServerNames) > 0 {
+			w("        server_name %s;", strings.Join(custom.ServerNames, " "))
+		} else {
+			w("        server_name _;")
+		}
+		writeTLS(&b, profile, custom.Cert)
 		writeErrorPages(&b, opt.ErrorDir)
-		for i := range defaultSites {
-			writeHTTPLocation(&b, cfg, &defaultSites[i], defaultSites[i].Path)
-		}
-		if len(defaultSites) == 0 {
-			w("        location / {")
-			w("            return 404;")
-			w("        }")
-		}
+		w("        proxy_hide_header Server;")
+		w("        proxy_hide_header X-Powered-By;")
+		w("        proxy_hide_header X-Application-Context;")
+		w("        include %s;", custom.CustomFile)
 		w("    }")
 		w("")
+	} else {
+		// Default server: ip site + path sites share one certificate.
+		defaultSites := defaultServerSites(cfg)
+		{
+			profileName, cert := defaultTLS(cfg)
+			profile, ok := cfg.TLS.Profiles[profileName]
+			if !ok {
+				return nil, fmt.Errorf("tls profile %q not found", profileName)
+			}
+			w("    server {")
+			w("        listen %d ssl default_server;", cfg.Listen.HTTPS)
+			if cfg.Listen.IPv6 {
+				w("        listen [::]:%d ssl default_server;", cfg.Listen.HTTPS)
+			}
+			w("        http2 on;")
+			w("        server_name _;")
+			writeTLS(&b, profile, cert)
+			writeErrorPages(&b, opt.ErrorDir)
+			for i := range defaultSites {
+				writeHTTPLocation(&b, cfg, &defaultSites[i], defaultSites[i].Path)
+			}
+			if len(defaultSites) == 0 {
+				w("        location / {")
+				w("            return 404;")
+				w("        }")
+			}
+			w("    }")
+			w("")
+		}
 	}
 
 	for i := range cfg.Sites {
@@ -234,6 +263,15 @@ func Render(cfg *config.Config, opt Options) ([]byte, error) {
 		1)
 
 	return []byte(out), nil
+}
+
+func customSite(cfg *config.Config) *config.Site {
+	for i := range cfg.Sites {
+		if cfg.Sites[i].Mode == "custom" {
+			return &cfg.Sites[i]
+		}
+	}
+	return nil
 }
 
 func defaultServerSites(cfg *config.Config) []config.Site {
