@@ -67,6 +67,7 @@ func TestRenderPathWebSocket(t *testing.T) {
 		"error_page 404 /__wukong/404.html;",
 		"return 301 https://$wukong_redirect_host:18443$request_uri;",
 		"server_tokens off;",
+		"worker_shutdown_timeout 10s;",
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in generated config:\n%s", want, got)

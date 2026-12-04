@@ -11,7 +11,14 @@ ExecStartPre=/opt/apps/wukong/bin/wukong-setup dirs
 ExecStartPre=/bin/sh -c 'test -f /opt/apps/wukong/conf/nginx/wukong.conf || /opt/apps/wukong/bin/wukong-setup config generate -config /opt/apps/wukong/conf/wukong.json -out /opt/apps/wukong/conf/nginx/wukong.conf -prefix /opt/apps/wukong' 
 ExecStart=/opt/apps/wukong/bin/wukong -c /opt/apps/wukong/conf/nginx/wukong.conf
 ExecReload=/opt/apps/wukong/bin/wukong -s reload -c /opt/apps/wukong/conf/nginx/wukong.conf
-KillSignal=SIGQUIT
+# nginx treats SIGQUIT as graceful shutdown: it waits for every active
+# connection, including WebSocket/stream sessions with long proxy timeouts,
+# which makes `systemctl stop` hang until TimeoutStopSec. SIGTERM is nginx's
+# fast shutdown and closes long-lived connections immediately.
+KillSignal=SIGTERM
+KillMode=mixed
+TimeoutStopSec=15s
+SendSIGKILL=yes
 Restart=on-failure
 RestartSec=3
 LimitNOFILE=65535
