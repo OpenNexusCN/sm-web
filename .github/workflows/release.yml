@@ -118,7 +118,7 @@ jobs:
           docker run --rm -v "$PWD:/src" -w /src quay.io/pypa/manylinux2014_x86_64 \
             bash -c '
               set -e
-              yum install -y rpm-build zip perl-IPC-Cmd ca-certificates
+              yum install -y rpm-build zip perl-IPC-Cmd perl-Time-Piece ca-certificates
               curl -fsSL https://go.dev/dl/go1.25.0.linux-amd64.tar.gz | tar -C /usr/local -xz
               export PATH=/usr/local/go/bin:$PATH
               make pcre2 zlib tongsuo njs nginx go
@@ -140,7 +140,7 @@ jobs:
           docker run --rm --platform linux/arm64 -v "$PWD:/src" -w /src quay.io/pypa/manylinux2014_aarch64 \
             bash -c '
               set -e
-              yum install -y rpm-build zip perl-IPC-Cmd ca-certificates
+              yum install -y rpm-build zip perl-IPC-Cmd perl-Time-Piece ca-certificates
               curl -fsSL https://go.dev/dl/go1.25.0.linux-arm64.tar.gz | tar -C /usr/local -xz
               export PATH=/usr/local/go/bin:$PATH
               make pcre2 zlib tongsuo njs nginx go
