@@ -5,7 +5,7 @@ const state = { csrf: "", session: null, page: "dashboard" };
 const $ = (id) => document.getElementById(id);
 const titles = {
   dashboard: ["控制室", "总览"],
-  sites: ["入口与上游", "站点与转发"],
+  config: ["nginx 配置", "配置"],
   certs: ["SM2 / RSA", "证书"],
   shield: ["请求与响应", "防护"],
   firewall: ["默认拒绝", "防火墙"],
@@ -152,7 +152,7 @@ function setPage(page) {
 function render(page) {
   switch (page) {
     case "dashboard": return renderDashboard();
-    case "sites": return renderSites();
+    case "config": return renderConfig();
     case "certs": return renderCerts();
     case "shield": return renderShield();
     case "firewall": return renderFirewall();
@@ -188,7 +188,7 @@ async function renderDashboard() {
   const quick = el("div", { class: "panel" },
     el("h3", { text: "快捷操作" }),
     el("div", { class: "row" },
-      el("button", { class: "btn", text: "新建站点", onclick: () => siteForm(null) }),
+      el("button", { class: "btn", text: "编辑配置", onclick: () => setPage("config") }),
       el("button", { class: "btn", text: "生成证书", onclick: () => setPage("certs") }),
       el("button", { class: "btn", text: "查看日志", onclick: () => setPage("logs") }),
     ),
@@ -207,6 +207,39 @@ function kv(k, v) {
   return el("div", { class: "kv" }, el("span", { text: k }), el("span", { text: v || "—" }));
 }
 
+async function renderConfig() {
+  const c = $("content");
+  clear(c);
+  const d = await api("/api/v1/nginx/config");
+  const ta = el("textarea", { spellcheck: false, class: "editor" });
+  ta.value = d.content || "";
+  const status = el("span", { class: "muted", text: d.path || "" });
+  const save = async () => {
+    try {
+      await api("/api/v1/nginx/config", { method: "PUT", body: JSON.stringify({ content: ta.value }) });
+      toast("配置已保存并应用");
+      status.textContent = (d.path || "") + " · 已应用";
+    } catch (err) { toast(err.message, true); }
+  };
+  const validate = async () => {
+    try {
+      await api("/api/v1/nginx/validate", { method: "POST", body: JSON.stringify({ content: ta.value }) });
+      toast("配置语法校验通过");
+    } catch (err) { toast(err.message, true); }
+  };
+  c.append(el("div", { class: "panel" },
+    el("div", { class: "section-head" },
+      el("div", {}, el("h3", { text: "nginx 配置" }), status),
+      el("div", { class: "row" },
+        el("button", { class: "btn", text: "仅校验", onclick: validate }),
+        el("button", { class: "btn primary", text: "保存并应用", onclick: save }),
+      ),
+    ),
+    ta,
+    el("p", { class: "muted", text: "直接编辑 /opt/apps/wukong/conf/nginx/wukong.conf；保存时先执行 wukong -t，失败自动回滚。" }),
+  ));
+}
+
 async function renderSites() {
   const c = $("content");
   clear(c);
@@ -215,7 +248,7 @@ async function renderSites() {
   const head = el("div", { class: "section-head" },
     el("div", { class: "muted", text: `共 ${sites.length} 个站点` }),
     el("div", { class: "row" },
-      el("button", { class: "btn", text: "新建站点", onclick: () => siteForm(null) }),
+      el("button", { class: "btn", text: "编辑配置", onclick: () => setPage("config") }),
       el("button", { class: "btn primary", text: "应用配置", onclick: applyConfig }),
     ),
   );

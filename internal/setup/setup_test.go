@@ -310,3 +310,33 @@ func TestBindHelpers(t *testing.T) {
 		t.Fatal("filepath")
 	}
 }
+
+func TestNginxConfigAPI(t *testing.T) {
+	s, fa, _, _ := newTestServer(t)
+	ts := httptest.NewServer(s.Handler())
+	defer ts.Close()
+	cookie, csrf := setupAdmin(t, s, ts)
+	if err := os.MkdirAll(filepath.Dir(s.NginxConfig), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	content := "worker_processes 1;\n"
+	if err := os.WriteFile(s.NginxConfig, []byte(content), 0o640); err != nil {
+		t.Fatal(err)
+	}
+	res := call(t, ts, "GET", "/api/v1/nginx/config", nil, cookie, "")
+	if res.status != 200 {
+		t.Fatalf("get nginx=%d %v", res.status, res.body)
+	}
+	data := res.body["data"].(map[string]any)
+	if data["content"] != content {
+		t.Fatalf("content=%v", data["content"])
+	}
+	res = call(t, ts, "POST", "/api/v1/nginx/validate", map[string]string{"content": content}, cookie, csrf)
+	if res.status != 200 || fa.validated == 0 {
+		t.Fatalf("validate nginx=%d %v", res.status, res.body)
+	}
+	res = call(t, ts, "PUT", "/api/v1/nginx/config", map[string]string{"content": content}, cookie, csrf)
+	if res.status != 200 || fa.applied == 0 {
+		t.Fatalf("put nginx=%d %v", res.status, res.body)
+	}
+}

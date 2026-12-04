@@ -3,6 +3,7 @@ package main
 import (
 	"flag"
 	"fmt"
+	iofs "io/fs"
 	"os"
 	"os/user"
 	"path/filepath"
@@ -92,6 +93,19 @@ func runDirs(args []string) {
 		if uid >= 0 {
 			_ = os.Chown(path, uid, gid)
 			_ = os.Chmod(path, mode)
+		}
+	}
+	if uid >= 0 {
+		// Recursively fix ownership of configuration/runtime trees. Binaries and
+		// tools stay root-owned; everything the app reads/writes belongs to wukong.
+		_ = os.Chown(*prefix, uid, gid)
+		for _, d := range []string{"conf", "certs", "logs", "run", "cache", "data", "share", "njs"} {
+			_ = filepath.WalkDir(filepath.Join(*prefix, d), func(path string, entry iofs.DirEntry, err error) error {
+				if err == nil {
+					_ = os.Chown(path, uid, gid)
+				}
+				return nil
+			})
 		}
 	}
 	// Pre-create the log files so nginx/systemd never fail on ownership.

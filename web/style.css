@@ -119,6 +119,7 @@ input, select, textarea {
 }
 input:focus, select:focus, textarea:focus { border-color: rgba(217, 164, 65, .55); }
 textarea { min-height: 120px; resize: vertical; line-height: 1.6; }
+textarea.editor { min-height: 62vh; white-space: pre; overflow: auto; }
 label { display: block; color: var(--muted); font-size: 12px; margin-bottom: .75rem; }
 label.inline { display: flex; align-items: center; gap: .45rem; }
 label.inline input { width: auto; margin: 0; }

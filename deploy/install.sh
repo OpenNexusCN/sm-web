@@ -126,7 +126,7 @@ if [ ! -f "$PREFIX/certs/default/sign.crt" ] && [ -x "$PREFIX/tools/gen-cert-bun
 fi
 
 # Generate nginx.conf from wukong.json so the service can start on first boot.
-if [ -x "$PREFIX/bin/wukong-setup" ] && [ -f "$PREFIX/conf/wukong.json" ]; then
+if [ -x "$PREFIX/bin/wukong-setup" ] && [ -f "$PREFIX/conf/wukong.json" ] && [ ! -f "$PREFIX/conf/nginx/wukong.conf" ]; then
     log "generating nginx configuration"
     if [ "$DRY_RUN" = 1 ]; then
         echo "+ $PREFIX/bin/wukong-setup config generate -config $PREFIX/conf/wukong.json -out $PREFIX/conf/nginx/wukong.conf -prefix $PREFIX"

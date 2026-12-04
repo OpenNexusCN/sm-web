@@ -52,6 +52,7 @@ type Server struct {
 	Addr   string
 
 	ConfigPath  string
+	NginxConfig string
 	DataDir     string
 	LogDir      string
 	CertDir     string
@@ -92,6 +93,7 @@ func New(prefix, addr string) (*Server, error) {
 		Prefix:       prefix,
 		Addr:         addr,
 		ConfigPath:   filepath.Join(prefix, "conf", "wukong.json"),
+		NginxConfig:  filepath.Join(prefix, "conf", "nginx", "wukong.conf"),
 		DataDir:      filepath.Join(prefix, "data"),
 		LogDir:       filepath.Join(prefix, "logs"),
 		CertDir:      filepath.Join(prefix, "certs"),
@@ -176,6 +178,8 @@ func (s *Server) routes() {
 	mux.HandleFunc("/api/v1/config/validate", s.auth(s.handleConfigValidate))
 	mux.HandleFunc("/api/v1/config/apply", s.auth(s.handleConfigApply))
 	mux.HandleFunc("/api/v1/config/rollback", s.auth(s.handleConfigRollback))
+	mux.HandleFunc("/api/v1/nginx/config", s.auth(s.handleNginxConfig))
+	mux.HandleFunc("/api/v1/nginx/validate", s.auth(s.handleNginxValidate))
 	mux.HandleFunc("/api/v1/sites", s.auth(s.handleSites))
 	mux.HandleFunc("/api/v1/sites/", s.auth(s.handleSiteByID))
 	mux.HandleFunc("/api/v1/certs", s.auth(s.handleCerts))

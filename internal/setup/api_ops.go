@@ -440,3 +440,53 @@ func safeID(s string) bool {
 	}
 	return true
 }
+
+func (s *Server) handleNginxConfig(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet:
+		data, err := os.ReadFile(s.NginxConfig)
+		if err != nil {
+			writeErr(w, http.StatusNotFound, err.Error())
+			return
+		}
+		writeOK(w, map[string]any{"content": string(data), "path": s.NginxConfig})
+	case http.MethodPut:
+		var body struct {
+			Content string `json:"content"`
+		}
+		if !readJSON(w, r, &body) {
+			return
+		}
+		if strings.TrimSpace(body.Content) == "" {
+			writeErr(w, http.StatusBadRequest, "content is empty")
+			return
+		}
+		if err := s.Applier.Apply([]byte(body.Content)); err != nil {
+			s.Audit.Write(s.actor(r), s.clientIP(r), "nginx.config.apply", "", false)
+			writeErr(w, http.StatusUnprocessableEntity, err.Error())
+			return
+		}
+		s.Audit.Write(s.actor(r), s.clientIP(r), "nginx.config.apply", "", true)
+		writeOK(w, map[string]any{"saved": true, "applied": true})
+	default:
+		writeErr(w, http.StatusMethodNotAllowed, "method not allowed")
+	}
+}
+
+func (s *Server) handleNginxValidate(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+	var body struct {
+		Content string `json:"content"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	if err := s.Applier.Validate([]byte(body.Content)); err != nil {
+		writeErr(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	writeOK(w, map[string]any{"valid": true})
+}

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -359,14 +360,47 @@ func (s *Server) handleCertGenerate(w http.ResponseWriter, r *http.Request) {
 	if body.Name == "" {
 		body.Name = "default"
 	}
+	if len(body.IPs) == 0 {
+		body.IPs = localIPs()
+	}
 	dir := filepath.Join(s.CertDir, body.Name)
 	if err := s.Certs.Generate(r.Context(), dir, certsOptions(body.Name, body.IPs, body.Days, body.CN, body.Org)); err != nil {
 		s.Audit.Write(s.actor(r), s.clientIP(r), "cert.generate", body.Name, false)
 		writeErr(w, http.StatusUnprocessableEntity, err.Error())
 		return
 	}
-	s.Audit.Write(s.actor(r), s.clientIP(r), "cert.generate", body.Name, true)
-	writeOK(w, map[string]any{"generated": body.Name, "dir": dir})
+	// Certificates use stable filenames; reload nginx so the new bundle is active.
+	reloaded := false
+	reloadErr := ""
+	if data, err := os.ReadFile(s.NginxConfig); err == nil {
+		if err := s.Applier.Apply(data); err != nil {
+			reloadErr = err.Error()
+		} else {
+			reloaded = true
+		}
+	}
+	s.Audit.Write(s.actor(r), s.clientIP(r), "cert.generate", body.Name, reloadErr == "")
+	if reloadErr != "" {
+		writeErr(w, http.StatusUnprocessableEntity, "证书已生成，但 reload 失败: "+reloadErr)
+		return
+	}
+	writeOK(w, map[string]any{"generated": body.Name, "dir": dir, "reloaded": reloaded})
+}
+
+func localIPs() []string {
+	var out []string
+	addrs, err := net.InterfaceAddrs()
+	if err != nil {
+		return out
+	}
+	for _, a := range addrs {
+		ipnet, ok := a.(*net.IPNet)
+		if !ok || ipnet.IP.IsLoopback() || ipnet.IP.IsLinkLocalUnicast() {
+			continue
+		}
+		out = append(out, ipnet.IP.String())
+	}
+	return out
 }
 
 func certsOptions(name string, ips []string, days int, cn, org string) certs.Options {
