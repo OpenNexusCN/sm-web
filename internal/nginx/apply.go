@@ -6,6 +6,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"time"
 )
 
@@ -19,6 +21,8 @@ type Applier struct {
 	Binary      string
 	ConfigPath  string
 	SnapshotDir string
+	PidPath     string
+	Service     string
 	Run         Runner
 }
 
@@ -29,6 +33,8 @@ func DefaultApplier() *Applier {
 		Binary:      "/opt/apps/wukong/bin/wukong",
 		ConfigPath:  "/opt/apps/wukong/conf/nginx/wukong.conf",
 		SnapshotDir: "/opt/apps/wukong/data/snapshots",
+		PidPath:     "/opt/apps/wukong/run/wukong.pid",
+		Service:     "wukong.service",
 		Run: func(name string, args ...string) ([]byte, error) {
 			return exec.Command(name, args...).CombinedOutput()
 		},
@@ -166,9 +172,51 @@ func (a *Applier) reload() error {
 	if a.Run == nil {
 		return fmt.Errorf("runner is not configured")
 	}
+	// Legacy/test mode: always signal reload.
+	if a.PidPath == "" && a.Service == "" {
+		return a.signalReload()
+	}
+	if a.pidAlive() {
+		if err := a.signalReload(); err == nil {
+			return nil
+		}
+	}
+	// nginx is not running (or its master disappeared): restart via systemd
+	// when available, otherwise start the daemon directly.
+	if a.Service != "" {
+		if out, err := a.Run("systemctl", "restart", a.Service); err == nil {
+			return nil
+		} else {
+			_ = out
+		}
+	}
+	out, err := a.Run(a.Binary, "-c", a.ConfigPath)
+	if err != nil {
+		return fmt.Errorf("nginx start failed: %w\n%s", err, bytes.TrimSpace(out))
+	}
+	return nil
+}
+
+func (a *Applier) signalReload() error {
 	out, err := a.Run(a.Binary, "-s", "reload", "-c", a.ConfigPath)
 	if err != nil {
 		return fmt.Errorf("nginx reload failed: %w\n%s", err, bytes.TrimSpace(out))
 	}
 	return nil
+}
+
+func (a *Applier) pidAlive() bool {
+	if a.PidPath == "" {
+		return false
+	}
+	data, err := os.ReadFile(a.PidPath)
+	if err != nil {
+		return false
+	}
+	pid, err := strconv.Atoi(strings.TrimSpace(string(data)))
+	if err != nil || pid <= 0 {
+		return false
+	}
+	_, err = os.Stat(filepath.Join("/proc", strconv.Itoa(pid)))
+	return err == nil
 }

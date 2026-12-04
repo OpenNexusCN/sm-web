@@ -131,6 +131,8 @@ func New(prefix, addr string) (*Server, error) {
 		Binary:      filepath.Join(prefix, "bin", "wukong"),
 		ConfigPath:  filepath.Join(prefix, "conf", "nginx", "wukong.conf"),
 		SnapshotDir: filepath.Join(prefix, "data", "snapshots"),
+		PidPath:     filepath.Join(prefix, "run", "wukong.pid"),
+		Service:     "wukong.service",
 		Run: func(name string, args ...string) ([]byte, error) {
 			return exec.Command(name, args...).CombinedOutput()
 		},
