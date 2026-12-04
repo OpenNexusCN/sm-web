@@ -103,7 +103,7 @@ find "$DEBDIR/opt" -type f -name '*.sh' -exec chmod 0750 {} +
 find "$DEBDIR/opt/apps/wukong/bin" -type f -exec chmod 0755 {} +
 DEB="$OUT/wukong_${VERSION}_${DEB_ARCH}.deb"
 if command -v dpkg-deb >/dev/null 2>&1; then
-    dpkg-deb --build --root-owner-group "$DEBDIR" "$DEB" >/dev/null
+    dpkg-deb --build "$DEBDIR" "$DEB" >/dev/null
     echo "built $DEB"
 else
     echo "dpkg-deb not found; skipped deb" >&2
