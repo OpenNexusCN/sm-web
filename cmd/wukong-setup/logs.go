@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"os/user"
 	"path/filepath"
 	"strconv"
 	"syscall"
@@ -67,13 +68,42 @@ func runDirs(args []string) {
 	fs := flag.NewFlagSet("dirs", flag.ExitOnError)
 	prefix := fs.String("prefix", defaultPrefix, "installation prefix")
 	_ = fs.Parse(args)
-	for _, d := range []string{
-		"bin", "conf/nginx", "conf/shield", "conf/knock/actions", "conf/knock/clients.d",
-		"conf/firewall", "conf/systemd", "certs", "logs", "run", "cache",
-		"data", "share/errors", "share/njs", "njs", "tools",
-	} {
-		if err := os.MkdirAll(filepath.Join(*prefix, d), 0o750); err != nil {
+
+	uid, gid := -1, -1
+	if os.Geteuid() == 0 {
+		if u, err := user.Lookup("wukong"); err == nil {
+			uid, _ = strconv.Atoi(u.Uid)
+			gid, _ = strconv.Atoi(u.Gid)
+		}
+	}
+	dirs := map[string]os.FileMode{
+		"bin": 0o750, "conf/nginx": 0o750, "conf/shield": 0o750,
+		"conf/knock/actions": 0o750, "conf/knock/clients.d": 0o750,
+		"conf/firewall": 0o750, "conf/systemd": 0o750,
+		"certs": 0o700, "logs": 0o770, "run": 0o770, "cache": 0o770,
+		"data": 0o750, "share/errors": 0o750, "share/njs": 0o750,
+		"njs": 0o750, "tools": 0o750,
+	}
+	for d, mode := range dirs {
+		path := filepath.Join(*prefix, d)
+		if err := os.MkdirAll(path, mode); err != nil {
 			fatal(err)
+		}
+		if uid >= 0 {
+			_ = os.Chown(path, uid, gid)
+			_ = os.Chmod(path, mode)
+		}
+	}
+	// Pre-create the log files so nginx/systemd never fail on ownership.
+	for _, name := range []string{"error.log", "access.log"} {
+		path := filepath.Join(*prefix, "logs", name)
+		f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o660)
+		if err == nil {
+			_ = f.Close()
+		}
+		if uid >= 0 {
+			_ = os.Chown(path, uid, gid)
+			_ = os.Chmod(path, 0o660)
 		}
 	}
 	fmt.Println("directories ready")

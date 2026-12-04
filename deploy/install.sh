@@ -147,11 +147,15 @@ if [ "$WITH_SYSTEMD" = 1 ]; then
         getent passwd wukong >/dev/null || run useradd --system --no-create-home --shell /usr/sbin/nologin --gid wukong wukong
 
         log "setting permissions"
-        run chown -R root:root "$PREFIX/conf" "$PREFIX/tools" "$PREFIX/bin" "$PREFIX/njs" "$PREFIX/share"
-        run chown -R root:wukong "$PREFIX/conf"
-        run chmod -R g+r "$PREFIX/conf"
-        run chown -R wukong:wukong "$PREFIX/logs" "$PREFIX/cache" "$PREFIX/run"
-        run chown -R root:root "$PREFIX/data" "$PREFIX/certs"
+        # The application owns its prefix and runtime data. Binaries/tools stay
+        # root-owned for integrity, but the service account can read/execute them.
+        run chown -R wukong:wukong "$PREFIX"
+        run chown -R root:root "$PREFIX/bin" "$PREFIX/tools"
+        run chmod 0755 "$PREFIX/bin" "$PREFIX/tools"
+        run chmod 0750 "$PREFIX/conf"
+        run chmod 0700 "$PREFIX/certs"
+        run chmod 0770 "$PREFIX/logs" "$PREFIX/cache" "$PREFIX/run"
+        run chmod 0750 "$PREFIX/data"
 
         log "installing systemd units (symlinks only in /etc)"
         for unit in "$PREFIX"/conf/systemd/*.service "$PREFIX"/conf/systemd/*.timer; do

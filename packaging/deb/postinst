@@ -13,11 +13,12 @@ fi
 for d in logs run cache data certs; do
     mkdir -p "$PREFIX/$d"
 done
-chown -R root:root "$PREFIX/conf" "$PREFIX/tools" "$PREFIX/bin" "$PREFIX/njs" "$PREFIX/share" 2>/dev/null || true
-chown -R root:wukong "$PREFIX/conf" 2>/dev/null || true
-chown -R wukong:wukong "$PREFIX/logs" "$PREFIX/cache" "$PREFIX/run" 2>/dev/null || true
-chown -R root:root "$PREFIX/data" "$PREFIX/certs" 2>/dev/null || true
-chmod 0750 "$PREFIX/logs" "$PREFIX/run" "$PREFIX/cache" "$PREFIX/data" "$PREFIX/certs" 2>/dev/null || true
+chown -R wukong:wukong "$PREFIX" 2>/dev/null || true
+chown -R root:root "$PREFIX/bin" "$PREFIX/tools" 2>/dev/null || true
+chmod 0755 "$PREFIX/bin" "$PREFIX/tools" 2>/dev/null || true
+chmod 0750 "$PREFIX/conf" "$PREFIX/data" 2>/dev/null || true
+chmod 0700 "$PREFIX/certs" 2>/dev/null || true
+chmod 0770 "$PREFIX/logs" "$PREFIX/cache" "$PREFIX/run" 2>/dev/null || true
 
 if [ ! -f "$PREFIX/conf/wukong.json" ] && [ -f "$PREFIX/conf/wukong.example.json" ]; then
     cp "$PREFIX/conf/wukong.example.json" "$PREFIX/conf/wukong.json"
@@ -35,6 +36,13 @@ if [ -x "$PREFIX/bin/wukong-setup" ] && [ -f "$PREFIX/conf/wukong.json" ]; then
         -out "$PREFIX/conf/nginx/wukong.conf" \
         -prefix "$PREFIX" >/dev/null 2>&1 || true
 fi
+
+chown -R wukong:wukong "$PREFIX" 2>/dev/null || true
+chown -R root:root "$PREFIX/bin" "$PREFIX/tools" 2>/dev/null || true
+chmod 0755 "$PREFIX/bin" "$PREFIX/tools" 2>/dev/null || true
+chmod 0750 "$PREFIX/conf" "$PREFIX/data" 2>/dev/null || true
+chmod 0700 "$PREFIX/certs" 2>/dev/null || true
+chmod 0770 "$PREFIX/logs" "$PREFIX/cache" "$PREFIX/run" 2>/dev/null || true
 
 if command -v systemctl >/dev/null 2>&1; then
     for unit in "$PREFIX"/conf/systemd/*.service "$PREFIX"/conf/systemd/*.timer; do
