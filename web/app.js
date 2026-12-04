@@ -585,6 +585,8 @@ function openModal(title, node) {
 function closeModal() { $("modal").hidden = true; $("modal-body").textContent = ""; }
 
 document.addEventListener("DOMContentLoaded", () => {
+  const token = new URLSearchParams(location.search).get("token");
+  if (token) $("setup-token").value = token;
   $("login-form").addEventListener("submit", doLogin);
   $("setup-form").addEventListener("submit", doSetup);
   $("logout").addEventListener("click", logout);
