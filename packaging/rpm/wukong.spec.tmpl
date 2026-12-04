@@ -67,6 +67,12 @@ if [ ! -f "$PREFIX/certs/default/sign.crt" ] && [ -x "$PREFIX/tools/gen-cert-bun
     OPENSSL="$PREFIX/tools/openssl" OUT="$PREFIX/certs/default" OPENSSL_CONF="$PREFIX/conf/openssl.cnf" \
         "$PREFIX/tools/gen-cert-bundle.sh" >/dev/null 2>&1 || :
 fi
+if [ -x "$PREFIX/bin/wukong-setup" ] && [ -f "$PREFIX/conf/wukong.json" ]; then
+    "$PREFIX/bin/wukong-setup" config generate \
+        -config "$PREFIX/conf/wukong.json" \
+        -out "$PREFIX/conf/nginx/wukong.conf" \
+        -prefix "$PREFIX" >/dev/null 2>&1 || :
+fi
 if command -v systemctl >/dev/null 2>&1; then
     for unit in "$PREFIX"/conf/systemd/*.service "$PREFIX"/conf/systemd/*.timer; do
         [ -e "$unit" ] || continue

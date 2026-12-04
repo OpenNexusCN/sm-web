@@ -125,6 +125,19 @@ if [ ! -f "$PREFIX/certs/default/sign.crt" ] && [ -x "$PREFIX/tools/gen-cert-bun
     fi
 fi
 
+# Generate nginx.conf from wukong.json so the service can start on first boot.
+if [ -x "$PREFIX/bin/wukong-setup" ] && [ -f "$PREFIX/conf/wukong.json" ]; then
+    log "generating nginx configuration"
+    if [ "$DRY_RUN" = 1 ]; then
+        echo "+ $PREFIX/bin/wukong-setup config generate -config $PREFIX/conf/wukong.json -out $PREFIX/conf/nginx/wukong.conf -prefix $PREFIX"
+    else
+        "$PREFIX/bin/wukong-setup" config generate \
+            -config "$PREFIX/conf/wukong.json" \
+            -out "$PREFIX/conf/nginx/wukong.conf" \
+            -prefix "$PREFIX"
+    fi
+fi
+
 if [ "$WITH_SYSTEMD" = 1 ]; then
     if [ "$(id -u)" -ne 0 ]; then
         echo "warning: not root; skipping user/systemd setup" >&2
