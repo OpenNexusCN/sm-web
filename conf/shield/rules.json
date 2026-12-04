@@ -1,0 +1,364 @@
+{
+  "version": 1,
+  "profiles": {
+    "low": {
+      "request": {
+        "action": "log",
+        "max_uri_length": 4096,
+        "max_headers": 200,
+        "scanner_ua": [
+          "sqlmap",
+          "nikto",
+          "nuclei"
+        ],
+        "block_paths": [
+          "%2e%2e"
+        ],
+        "block_args": []
+      },
+      "response": {
+        "strip_headers": [
+          "Server",
+          "X-Powered-By",
+          "X-Application-Context",
+          "X-AspNet-Version",
+          "X-Runtime"
+        ],
+        "mask_patterns": [
+          "java\\.lang\\.",
+          "org\\.springframework",
+          "Apache Tomcat/[\\d.]+"
+        ]
+      }
+    },
+    "medium": {
+      "request": {
+        "action": "drop",
+        "methods": [
+          "GET",
+          "POST",
+          "HEAD",
+          "OPTIONS"
+        ],
+        "max_uri_length": 2048,
+        "max_args": 64,
+        "max_headers": 100,
+        "scanner_ua": [
+          "sqlmap",
+          "nikto",
+          "nmap",
+          "masscan",
+          "acunetix",
+          "nessus",
+          "gobuster",
+          "dirbuster",
+          "wpscan",
+          "zgrab",
+          "nuclei"
+        ],
+        "block_paths": [
+          "\\.(jsp|jspx|do|action|php|asp|aspx)$",
+          "/(\\.git|\\.svn|\\.env)(/|$)",
+          "\\.\\./",
+          "%00",
+          "%2e%2e"
+        ],
+        "block_args": [
+          "union\\s+select",
+          "<script",
+          "\\.\\./",
+          "%00",
+          "etc/passwd",
+          "win\\.ini"
+        ],
+        "header_checks": {
+          "reject_duplicate_host": true,
+          "reject_absolute_uri": true,
+          "reject_cl_te_conflict": true
+        }
+      },
+      "response": {
+        "strip_headers": [
+          "Server",
+          "X-Powered-By",
+          "X-Application-Context",
+          "X-AspNet-Version",
+          "X-AspNetMvc-Version",
+          "X-Runtime",
+          "X-Served-By",
+          "X-Cache",
+          "X-Backend-Server"
+        ],
+        "mask_patterns": [
+          "Whitelabel Error Page",
+          "Apache Tomcat/[\\d.]+",
+          "org\\.springframework",
+          "java\\.lang\\.",
+          "\\([A-Za-z0-9_.]+\\.java:[0-9]+\\)",
+          "Stacktrace",
+          "Traceback \\(most recent call last\\)"
+        ],
+        "mask_replacement": "[redacted]"
+      }
+    },
+    "high": {
+      "request": {
+        "action": "drop",
+        "methods": [
+          "GET",
+          "POST",
+          "HEAD",
+          "OPTIONS"
+        ],
+        "max_uri_length": 1024,
+        "max_args": 32,
+        "max_headers": 80,
+        "scanner_ua": [
+          "sqlmap",
+          "nikto",
+          "nmap",
+          "masscan",
+          "acunetix",
+          "nessus",
+          "gobuster",
+          "dirbuster",
+          "wpscan",
+          "zgrab",
+          "nuclei",
+          "ffuf",
+          "feroxbuster"
+        ],
+        "block_paths": [
+          "/(actuator)(/|$)",
+          "/(jolokia)(/|$)",
+          "/(heapdump)(/|$)",
+          "/(env)(/|$)",
+          "/(manage)(/|$)",
+          "\\.(jsp|jspx|do|action|php|asp|aspx)$",
+          "/(\\.git|\\.svn|\\.env)(/|$)",
+          "\\.\\./",
+          "%00",
+          "%2e%2e"
+        ],
+        "block_args": [
+          "union\\s+select",
+          "<script",
+          "\\.\\./",
+          "%00",
+          "etc/passwd",
+          "win\\.ini",
+          "sleep\\(",
+          "benchmark\\("
+        ],
+        "header_checks": {
+          "reject_duplicate_host": true,
+          "reject_absolute_uri": true,
+          "reject_cl_te_conflict": true
+        }
+      },
+      "response": {
+        "strip_headers": [
+          "Server",
+          "X-Powered-By",
+          "X-Application-Context",
+          "X-AspNet-Version",
+          "X-AspNetMvc-Version",
+          "X-Runtime",
+          "X-Served-By",
+          "X-Cache",
+          "X-Backend-Server"
+        ],
+        "cookie_rename": {
+          "JSESSIONID": "wk_sid",
+          "PHPSESSID": "wk_psid",
+          "ASP.NET_SessionId": "wk_asid"
+        },
+        "mask_patterns": [
+          "Whitelabel Error Page",
+          "Apache Tomcat/[\\d.]+",
+          "org\\.springframework",
+          "java\\.lang\\.",
+          "\\([A-Za-z0-9_.]+\\.java:[0-9]+\\)",
+          "Stacktrace",
+          "Traceback \\(most recent call last\\)"
+        ],
+        "mask_replacement": "[redacted]"
+      }
+    },
+    "java-strict": {
+      "request": {
+        "action": "drop",
+        "methods": [
+          "GET",
+          "POST",
+          "HEAD",
+          "OPTIONS"
+        ],
+        "max_uri_length": 1024,
+        "max_args": 32,
+        "max_headers": 80,
+        "scanner_ua": [
+          "sqlmap",
+          "nikto",
+          "nmap",
+          "masscan",
+          "acunetix",
+          "nessus",
+          "gobuster",
+          "dirbuster",
+          "wpscan",
+          "zgrab",
+          "nuclei",
+          "ffuf",
+          "feroxbuster",
+          "spring-boot"
+        ],
+        "block_paths": [
+          "/(actuator)(/|$)",
+          "/(jolokia)(/|$)",
+          "/(heapdump)(/|$)",
+          "/(env)(/|$)",
+          "/(manage)(/|$)",
+          "/(error)(/|$)",
+          "\\.(jsp|jspx|do|action|php|asp|aspx)$",
+          "/(\\.git|\\.svn|\\.env)(/|$)",
+          "\\.\\./",
+          "%00",
+          "%2e%2e"
+        ],
+        "block_args": [
+          "union\\s+select",
+          "<script",
+          "\\.\\./",
+          "%00",
+          "etc/passwd",
+          "win\\.ini",
+          "sleep\\(",
+          "benchmark\\(",
+          "class\\.forname"
+        ],
+        "header_checks": {
+          "reject_duplicate_host": true,
+          "reject_absolute_uri": true,
+          "reject_cl_te_conflict": true
+        }
+      },
+      "response": {
+        "strip_headers": [
+          "Server",
+          "X-Powered-By",
+          "X-Application-Context",
+          "X-AspNet-Version",
+          "X-AspNetMvc-Version",
+          "X-Runtime",
+          "X-Served-By",
+          "X-Cache",
+          "X-Backend-Server"
+        ],
+        "cookie_rename": {
+          "JSESSIONID": "wk_sid",
+          "PHPSESSID": "wk_psid",
+          "ASP.NET_SessionId": "wk_asid"
+        },
+        "mask_patterns": [
+          "Whitelabel Error Page",
+          "Apache Tomcat/[\\d.]+",
+          "org\\.springframework",
+          "java\\.lang\\.",
+          "\\([A-Za-z0-9_.]+\\.java:[0-9]+\\)",
+          "Stacktrace",
+          "Traceback \\(most recent call last\\)",
+          "NullPointerException",
+          "springframework"
+        ],
+        "mask_replacement": "[redacted]"
+      }
+    },
+    "paranoid": {
+      "request": {
+        "action": "drop",
+        "methods": [
+          "GET",
+          "HEAD"
+        ],
+        "max_uri_length": 512,
+        "max_args": 16,
+        "max_headers": 60,
+        "scanner_ua": [
+          "sqlmap",
+          "nikto",
+          "nmap",
+          "masscan",
+          "acunetix",
+          "nessus",
+          "gobuster",
+          "dirbuster",
+          "wpscan",
+          "zgrab",
+          "nuclei",
+          "ffuf",
+          "feroxbuster"
+        ],
+        "block_paths": [
+          "/(actuator)(/|$)",
+          "/(jolokia)(/|$)",
+          "/(heapdump)(/|$)",
+          "/(env)(/|$)",
+          "/(manage)(/|$)",
+          "/(error)(/|$)",
+          "\\.(jsp|jspx|do|action|php|asp|aspx)$",
+          "/(\\.git|\\.svn|\\.env)(/|$)",
+          "\\.\\./",
+          "%00",
+          "%2e%2e"
+        ],
+        "block_args": [
+          "union\\s+select",
+          "<script",
+          "\\.\\./",
+          "%00",
+          "etc/passwd",
+          "win\\.ini",
+          "sleep\\(",
+          "benchmark\\(",
+          "class\\.forname",
+          "\\$\\{"
+        ],
+        "header_checks": {
+          "reject_duplicate_host": true,
+          "reject_absolute_uri": true,
+          "reject_cl_te_conflict": true
+        }
+      },
+      "response": {
+        "strip_headers": [
+          "Server",
+          "X-Powered-By",
+          "X-Application-Context",
+          "X-AspNet-Version",
+          "X-AspNetMvc-Version",
+          "X-Runtime",
+          "X-Served-By",
+          "X-Cache",
+          "X-Backend-Server"
+        ],
+        "cookie_rename": {
+          "JSESSIONID": "wk_sid",
+          "PHPSESSID": "wk_psid",
+          "ASP.NET_SessionId": "wk_asid"
+        },
+        "mask_patterns": [
+          "Whitelabel Error Page",
+          "Apache Tomcat/[\\d.]+",
+          "org\\.springframework",
+          "java\\.",
+          "\\([A-Za-z0-9_.]+\\.java:[0-9]+\\)",
+          "Stacktrace",
+          "Traceback",
+          "Exception"
+        ],
+        "mask_replacement": "[redacted]"
+      }
+    }
+  }
+}

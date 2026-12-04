@@ -1,0 +1,13 @@
+{
+  "actions": {
+    "ssh": {
+      "description": "临时开放 SSH 并启动 sshd",
+      "script": "/opt/apps/wukong/conf/knock/actions/ssh.sh",
+      "ttl": 600,
+      "timeout": 30,
+      "allow_cidrs": [],
+      "open_ports": [22],
+      "services": ["sshd"]
+    }
+  }
+}

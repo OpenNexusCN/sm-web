@@ -1,0 +1,564 @@
+diff --git a/auto/modules b/auto/modules
+index 99e7b4f..a9f91fc 100644
+--- a/auto/modules
++++ b/auto/modules
+@@ -1487,6 +1487,11 @@ if [ $USE_PCRE = YES ]; then
+ fi
+ 
+ 
++if [ $USE_NTLS = YES ]; then
++    have=NGX_HAVE_NTLS . auto/have
++fi
++
++
+ modules="$CORE_MODULES $EVENT_MODULES"
+ 
+ 
+diff --git a/auto/options b/auto/options
+index 303be37..fce64a7 100644
+--- a/auto/options
++++ b/auto/options
+@@ -152,6 +152,8 @@ DYNAMIC_ADDONS=
+ 
+ NGX_COMPAT=NO
+ 
++USE_NTLS=NO
++
+ USE_PCRE=NO
+ PCRE=NONE
+ PCRE_OPT=
+@@ -377,6 +379,8 @@ use the \"--with-mail_ssl_module\" option instead"
+ 
+         --with-compat)                   NGX_COMPAT=YES             ;;
+ 
++        --with-ntls)                     USE_NTLS=YES               ;;
++
+         --with-cc=*)                     CC="$value"                ;;
+         --with-cpp=*)                    CPP="$value"               ;;
+         --with-cc-opt=*)                 NGX_CC_OPT="$value"        ;;
+@@ -607,6 +611,8 @@ cat << END
+ 
+   --with-compat                      dynamic modules compatibility
+ 
++  --with-ntls                        enable NTLS support (Tongsuo)
++
+   --with-cc=PATH                     set C compiler pathname
+   --with-cpp=PATH                    set C preprocessor pathname
+   --with-cc-opt=OPTIONS              set additional C compiler options
+diff --git a/src/event/ngx_event_openssl.c b/src/event/ngx_event_openssl.c
+index 8ba0122..6648dfd 100644
+--- a/src/event/ngx_event_openssl.c
++++ b/src/event/ngx_event_openssl.c
+@@ -460,7 +460,8 @@ ngx_ssl_certificates(ngx_conf_t *cf, ngx_ssl_t *ssl, ngx_array_t *certs,
+ 
+     for (i = 0; i < certs->nelts; i++) {
+ 
+-        if (ngx_ssl_certificate(cf, ssl, &cert[i], &key[i], passwords)
++        if (ngx_ssl_certificate(cf, ssl, &cert[i], &key[i], passwords,
++                                NGX_SSL_CERT_NORMAL)
+             != NGX_OK)
+         {
+             return NGX_ERROR;
+@@ -473,7 +474,7 @@ ngx_ssl_certificates(ngx_conf_t *cf, ngx_ssl_t *ssl, ngx_array_t *certs,
+ 
+ ngx_int_t
+ ngx_ssl_certificate(ngx_conf_t *cf, ngx_ssl_t *ssl, ngx_str_t *cert,
+-    ngx_str_t *key, ngx_array_t *passwords)
++    ngx_str_t *key, ngx_array_t *passwords, ngx_uint_t cert_type)
+ {
+     char            *err;
+     X509            *x509, **elm;
+@@ -501,6 +502,33 @@ retry:
+ 
+     x509 = sk_X509_shift(chain);
+ 
++#if (NGX_HAVE_NTLS)
++
++    if (cert_type == NGX_SSL_CERT_SIGN) {
++
++        if (SSL_CTX_use_sign_certificate(ssl->ctx, x509) == 0) {
++            ngx_ssl_error(NGX_LOG_EMERG, ssl->log, 0,
++                          "SSL_CTX_use_sign_certificate(\"%s\") failed",
++                          cert->data);
++            X509_free(x509);
++            sk_X509_pop_free(chain, X509_free);
++            return NGX_ERROR;
++        }
++
++    } else if (cert_type == NGX_SSL_CERT_ENC) {
++
++        if (SSL_CTX_use_enc_certificate(ssl->ctx, x509) == 0) {
++            ngx_ssl_error(NGX_LOG_EMERG, ssl->log, 0,
++                          "SSL_CTX_use_enc_certificate(\"%s\") failed",
++                          cert->data);
++            X509_free(x509);
++            sk_X509_pop_free(chain, X509_free);
++            return NGX_ERROR;
++        }
++
++    } else
++#endif
++
+     if (SSL_CTX_use_certificate(ssl->ctx, x509) == 0) {
+         ngx_ssl_error(NGX_LOG_EMERG, ssl->log, 0,
+                       "SSL_CTX_use_certificate(\"%s\") failed", cert->data);
+@@ -605,6 +633,31 @@ retry:
+         return NGX_ERROR;
+     }
+ 
++#if (NGX_HAVE_NTLS)
++
++    if (cert_type == NGX_SSL_CERT_SIGN) {
++
++        if (SSL_CTX_use_sign_PrivateKey(ssl->ctx, pkey) == 0) {
++            ngx_ssl_error(NGX_LOG_EMERG, ssl->log, 0,
++                          "SSL_CTX_use_sign_PrivateKey(\"%s\") failed",
++                          key->data);
++            EVP_PKEY_free(pkey);
++            return NGX_ERROR;
++        }
++
++    } else if (cert_type == NGX_SSL_CERT_ENC) {
++
++        if (SSL_CTX_use_enc_PrivateKey(ssl->ctx, pkey) == 0) {
++            ngx_ssl_error(NGX_LOG_EMERG, ssl->log, 0,
++                          "SSL_CTX_use_enc_PrivateKey(\"%s\") failed",
++                          key->data);
++            EVP_PKEY_free(pkey);
++            return NGX_ERROR;
++        }
++
++    } else
++#endif
++
+     if (SSL_CTX_use_PrivateKey(ssl->ctx, pkey) == 0) {
+         EVP_PKEY_free(pkey);
+ 
+@@ -635,7 +688,7 @@ retry:
+ ngx_int_t
+ ngx_ssl_connection_certificate(ngx_connection_t *c, ngx_pool_t *pool,
+     ngx_str_t *cert, ngx_str_t *key, ngx_ssl_cache_t *cache,
+-    ngx_array_t *passwords)
++    ngx_array_t *passwords, ngx_uint_t cert_type)
+ {
+     char            *err;
+     X509            *x509;
+@@ -663,6 +716,33 @@ retry:
+ 
+     x509 = sk_X509_shift(chain);
+ 
++#if (NGX_HAVE_NTLS)
++
++    if (cert_type == NGX_SSL_CERT_SIGN) {
++
++        if (SSL_use_sign_certificate(c->ssl->connection, x509) == 0) {
++            ngx_ssl_error(NGX_LOG_ERR, c->log, 0,
++                          "SSL_use_sign_certificate(\"%s\") failed",
++                          cert->data);
++            X509_free(x509);
++            sk_X509_pop_free(chain, X509_free);
++            return NGX_ERROR;
++        }
++
++    } else if (cert_type == NGX_SSL_CERT_ENC) {
++
++        if (SSL_use_enc_certificate(c->ssl->connection, x509) == 0) {
++            ngx_ssl_error(NGX_LOG_ERR, c->log, 0,
++                          "SSL_use_enc_certificate(\"%s\") failed",
++                          cert->data);
++            X509_free(x509);
++            sk_X509_pop_free(chain, X509_free);
++            return NGX_ERROR;
++        }
++
++    } else
++#endif
++
+     if (SSL_use_certificate(c->ssl->connection, x509) == 0) {
+         ngx_ssl_error(NGX_LOG_ERR, c->log, 0,
+                       "SSL_use_certificate(\"%s\") failed", cert->data);
+@@ -703,6 +783,29 @@ retry:
+         return NGX_ERROR;
+     }
+ 
++#if (NGX_HAVE_NTLS)
++
++    if (cert_type == NGX_SSL_CERT_SIGN) {
++
++        if (SSL_use_sign_PrivateKey(c->ssl->connection, pkey) == 0) {
++            ngx_ssl_error(NGX_LOG_ERR, c->log, 0,
++                          "SSL_use_sign_PrivateKey(\"%s\") failed", key->data);
++            EVP_PKEY_free(pkey);
++            return NGX_ERROR;
++        }
++
++    } else if (cert_type == NGX_SSL_CERT_ENC) {
++
++        if (SSL_use_enc_PrivateKey(c->ssl->connection, pkey) == 0) {
++            ngx_ssl_error(NGX_LOG_ERR, c->log, 0,
++                          "SSL_use_enc_PrivateKey(\"%s\") failed", key->data);
++            EVP_PKEY_free(pkey);
++            return NGX_ERROR;
++        }
++
++    } else
++#endif
++
+     if (SSL_use_PrivateKey(c->ssl->connection, pkey) == 0) {
+         EVP_PKEY_free(pkey);
+ 
+diff --git a/src/event/ngx_event_openssl.h b/src/event/ngx_event_openssl.h
+index 1538cf0..e37a37a 100644
+--- a/src/event/ngx_event_openssl.h
++++ b/src/event/ngx_event_openssl.h
+@@ -230,13 +230,18 @@ typedef struct {
+ ngx_int_t ngx_ssl_init(ngx_log_t *log);
+ ngx_int_t ngx_ssl_create(ngx_ssl_t *ssl, ngx_uint_t protocols, void *data);
+ 
++#define NGX_SSL_CERT_NORMAL  0
++#define NGX_SSL_CERT_SIGN    1
++#define NGX_SSL_CERT_ENC     2
++
+ ngx_int_t ngx_ssl_certificates(ngx_conf_t *cf, ngx_ssl_t *ssl,
+     ngx_array_t *certs, ngx_array_t *keys, ngx_array_t *passwords);
+ ngx_int_t ngx_ssl_certificate(ngx_conf_t *cf, ngx_ssl_t *ssl,
+-    ngx_str_t *cert, ngx_str_t *key, ngx_array_t *passwords);
++    ngx_str_t *cert, ngx_str_t *key, ngx_array_t *passwords,
++    ngx_uint_t cert_type);
+ ngx_int_t ngx_ssl_connection_certificate(ngx_connection_t *c, ngx_pool_t *pool,
+     ngx_str_t *cert, ngx_str_t *key, ngx_ssl_cache_t *cache,
+-    ngx_array_t *passwords);
++    ngx_array_t *passwords, ngx_uint_t cert_type);
+ ngx_int_t ngx_ssl_certificate_compression(ngx_conf_t *cf, ngx_ssl_t *ssl,
+     ngx_uint_t enable);
+ 
+diff --git a/src/http/modules/ngx_http_ssl_module.c b/src/http/modules/ngx_http_ssl_module.c
+index f4cb676..7c0a872 100644
+--- a/src/http/modules/ngx_http_ssl_module.c
++++ b/src/http/modules/ngx_http_ssl_module.c
+@@ -110,6 +110,45 @@ static ngx_command_t  ngx_http_ssl_commands[] = {
+       offsetof(ngx_http_ssl_srv_conf_t, certificate_keys),
+       NULL },
+ 
++#if (NGX_HAVE_NTLS)
++
++    { ngx_string("enable_ntls"),
++      NGX_HTTP_MAIN_CONF|NGX_HTTP_SRV_CONF|NGX_CONF_FLAG,
++      ngx_conf_set_flag_slot,
++      NGX_HTTP_SRV_CONF_OFFSET,
++      offsetof(ngx_http_ssl_srv_conf_t, enable_ntls),
++      NULL },
++
++    { ngx_string("ssl_sign_certificate"),
++      NGX_HTTP_MAIN_CONF|NGX_HTTP_SRV_CONF|NGX_CONF_TAKE1,
++      ngx_conf_set_str_slot,
++      NGX_HTTP_SRV_CONF_OFFSET,
++      offsetof(ngx_http_ssl_srv_conf_t, sign_certificate),
++      NULL },
++
++    { ngx_string("ssl_sign_certificate_key"),
++      NGX_HTTP_MAIN_CONF|NGX_HTTP_SRV_CONF|NGX_CONF_TAKE1,
++      ngx_conf_set_str_slot,
++      NGX_HTTP_SRV_CONF_OFFSET,
++      offsetof(ngx_http_ssl_srv_conf_t, sign_certificate_key),
++      NULL },
++
++    { ngx_string("ssl_enc_certificate"),
++      NGX_HTTP_MAIN_CONF|NGX_HTTP_SRV_CONF|NGX_CONF_TAKE1,
++      ngx_conf_set_str_slot,
++      NGX_HTTP_SRV_CONF_OFFSET,
++      offsetof(ngx_http_ssl_srv_conf_t, enc_certificate),
++      NULL },
++
++    { ngx_string("ssl_enc_certificate_key"),
++      NGX_HTTP_MAIN_CONF|NGX_HTTP_SRV_CONF|NGX_CONF_TAKE1,
++      ngx_conf_set_str_slot,
++      NGX_HTTP_SRV_CONF_OFFSET,
++      offsetof(ngx_http_ssl_srv_conf_t, enc_certificate_key),
++      NULL },
++
++#endif
++
+     { ngx_string("ssl_certificate_cache"),
+       NGX_HTTP_MAIN_CONF|NGX_HTTP_SRV_CONF|NGX_CONF_TAKE123,
+       ngx_http_ssl_certificate_cache,
+@@ -654,6 +693,9 @@ ngx_http_ssl_create_srv_conf(ngx_conf_t *cf)
+     sscf->certificate_compression = NGX_CONF_UNSET;
+     sscf->early_data = NGX_CONF_UNSET;
+     sscf->reject_handshake = NGX_CONF_UNSET;
++#if (NGX_HAVE_NTLS)
++    sscf->enable_ntls = NGX_CONF_UNSET;
++#endif
+     sscf->buffer_size = NGX_CONF_UNSET_SIZE;
+     sscf->verify = NGX_CONF_UNSET_UINT;
+     sscf->verify_depth = NGX_CONF_UNSET_UINT;
+@@ -706,9 +748,27 @@ ngx_http_ssl_merge_srv_conf(ngx_conf_t *cf, void *parent, void *child)
+     ngx_conf_merge_uint_value(conf->verify_depth, prev->verify_depth, 1);
+ 
+     ngx_conf_merge_ptr_value(conf->certificates, prev->certificates, NULL);
++
+     ngx_conf_merge_ptr_value(conf->certificate_keys, prev->certificate_keys,
+                          NULL);
+ 
++#if (NGX_HAVE_NTLS)
++
++    ngx_conf_merge_value(conf->enable_ntls, prev->enable_ntls, 0);
++
++    ngx_conf_merge_str_value(conf->sign_certificate, prev->sign_certificate,
++                         "");
++
++    ngx_conf_merge_str_value(conf->sign_certificate_key,
++                         prev->sign_certificate_key, "");
++
++    ngx_conf_merge_str_value(conf->enc_certificate, prev->enc_certificate, "");
++
++    ngx_conf_merge_str_value(conf->enc_certificate_key,
++                         prev->enc_certificate_key, "");
++
++#endif
++
+     ngx_conf_merge_ptr_value(conf->certificate_cache, prev->certificate_cache,
+                          NULL);
+ 
+@@ -757,6 +817,38 @@ ngx_http_ssl_merge_srv_conf(ngx_conf_t *cf, void *parent, void *child)
+             return NGX_CONF_ERROR;
+         }
+ 
++#if (NGX_HAVE_NTLS)
++    } else if (conf->enable_ntls) {
++
++        if (conf->sign_certificate.len == 0) {
++            ngx_conf_log_error(NGX_LOG_EMERG, cf, 0,
++                               "\"enable_ntls\" requires "
++                               "\"ssl_sign_certificate\"");
++            return NGX_CONF_ERROR;
++        }
++
++        if (conf->sign_certificate_key.len == 0) {
++            ngx_conf_log_error(NGX_LOG_EMERG, cf, 0,
++                               "\"enable_ntls\" requires "
++                               "\"ssl_sign_certificate_key\"");
++            return NGX_CONF_ERROR;
++        }
++
++        if (conf->enc_certificate.len == 0) {
++            ngx_conf_log_error(NGX_LOG_EMERG, cf, 0,
++                               "\"enable_ntls\" requires "
++                               "\"ssl_enc_certificate\"");
++            return NGX_CONF_ERROR;
++        }
++
++        if (conf->enc_certificate_key.len == 0) {
++            ngx_conf_log_error(NGX_LOG_EMERG, cf, 0,
++                               "\"enable_ntls\" requires "
++                               "\"ssl_enc_certificate_key\"");
++            return NGX_CONF_ERROR;
++        }
++#endif
++
+     } else if (!conf->reject_handshake) {
+         return NGX_CONF_OK;
+     }
+@@ -809,6 +901,16 @@ ngx_http_ssl_merge_srv_conf(ngx_conf_t *cf, void *parent, void *child)
+         return NGX_CONF_ERROR;
+     }
+ 
++#if (NGX_HAVE_NTLS)
++    if (conf->enable_ntls && conf->certificate_values) {
++        ngx_conf_log_error(NGX_LOG_EMERG, cf, 0,
++                           "variables in \"ssl_certificate\" and "
++                           "\"ssl_certificate_key\" are not supported "
++                           "with \"enable_ntls\"");
++        return NGX_CONF_ERROR;
++    }
++#endif
++
+     if (conf->certificate_values) {
+ 
+ #ifdef SSL_R_CERT_CB_ERROR
+@@ -844,6 +946,34 @@ ngx_http_ssl_merge_srv_conf(ngx_conf_t *cf, void *parent, void *child)
+         }
+     }
+ 
++#if (NGX_HAVE_NTLS)
++
++    if (conf->enable_ntls) {
++
++        /*
++         * load the encryption certificate first: the signing certificate
++         * chain is the one that must be sent to the client
++         */
++
++        if (ngx_ssl_certificate(cf, &conf->ssl, &conf->enc_certificate,
++                                &conf->enc_certificate_key, conf->passwords,
++                                NGX_SSL_CERT_ENC)
++            != NGX_OK)
++        {
++            return NGX_CONF_ERROR;
++        }
++
++        if (ngx_ssl_certificate(cf, &conf->ssl, &conf->sign_certificate,
++                                &conf->sign_certificate_key, conf->passwords,
++                                NGX_SSL_CERT_SIGN)
++            != NGX_OK)
++        {
++            return NGX_CONF_ERROR;
++        }
++    }
++
++#endif
++
+     conf->ssl.buffer_size = conf->buffer_size;
+ 
+     if (conf->verify) {
+@@ -1473,7 +1603,13 @@ ngx_http_ssl_init(ngx_conf_t *cf)
+             cscf = addr[a].default_server;
+             sscf = cscf->ctx->srv_conf[ngx_http_ssl_module.ctx_index];
+ 
+-            if (sscf->certificates) {
++            if (sscf->certificates
++
++#if (NGX_HAVE_NTLS)
++                || (sscf->enable_ntls && sscf->sign_certificate.len)
++#endif
++               )
++            {
+ 
+                 if (addr[a].opt.quic && !(sscf->protocols & NGX_SSL_TLSv1_3)) {
+                     ngx_log_error(NGX_LOG_EMERG, cf->log, 0,
+@@ -1505,7 +1641,14 @@ ngx_http_ssl_init(ngx_conf_t *cf)
+                 cscf = cscfp[s];
+                 sscf = cscf->ctx->srv_conf[ngx_http_ssl_module.ctx_index];
+ 
+-                if (sscf->certificates || sscf->reject_handshake) {
++                if (sscf->certificates
++
++#if (NGX_HAVE_NTLS)
++                    || (sscf->enable_ntls && sscf->sign_certificate.len)
++#endif
++
++                    || sscf->reject_handshake)
++                {
+                     continue;
+                 }
+ 
+diff --git a/src/http/modules/ngx_http_ssl_module.h b/src/http/modules/ngx_http_ssl_module.h
+index a078d44..55ea860 100644
+--- a/src/http/modules/ngx_http_ssl_module.h
++++ b/src/http/modules/ngx_http_ssl_module.h
+@@ -36,6 +36,18 @@ typedef struct {
+     ngx_array_t                    *certificates;
+     ngx_array_t                    *certificate_keys;
+ 
++#if (NGX_HAVE_NTLS)
++
++    ngx_flag_t                      enable_ntls;
++
++    ngx_str_t                       sign_certificate;
++    ngx_str_t                       sign_certificate_key;
++
++    ngx_str_t                       enc_certificate;
++    ngx_str_t                       enc_certificate_key;
++
++#endif
++
+     ngx_array_t                    *certificate_values;
+     ngx_array_t                    *certificate_key_values;
+ 
+diff --git a/src/http/ngx_http_request.c b/src/http/ngx_http_request.c
+index c8ada1c..b9497ce 100644
+--- a/src/http/ngx_http_request.c
++++ b/src/http/ngx_http_request.c
+@@ -785,6 +785,12 @@ ngx_http_ssl_handshake(ngx_event_t *rev)
+                 return;
+             }
+ 
++#if (NGX_HAVE_NTLS)
++            if (sscf->enable_ntls) {
++                SSL_enable_ntls(c->ssl->connection);
++            }
++#endif
++
+             ngx_reusable_connection(c, 0);
+ 
+             rc = ngx_ssl_handshake(c);
+@@ -1015,6 +1021,17 @@ ngx_http_ssl_servername(ngx_ssl_conn_t *ssl_conn, int *ad, void *arg)
+ #endif
+     }
+ 
++#if (NGX_HAVE_NTLS)
++
++    if (sscf->enable_ntls) {
++        SSL_enable_ntls(ssl_conn);
++
++    } else {
++        SSL_disable_ntls(ssl_conn);
++    }
++
++#endif
++
+ done:
+ 
+     sscf = ngx_http_get_module_srv_conf(hc->conf_ctx, ngx_http_ssl_module);
+@@ -1086,7 +1103,8 @@ ngx_http_ssl_certificate(ngx_ssl_conn_t *ssl_conn, void *arg)
+ 
+         if (ngx_ssl_connection_certificate(c, r->pool, &cert, &key,
+                                            sscf->certificate_cache,
+-                                           sscf->passwords)
++                                           sscf->passwords,
++                                           NGX_SSL_CERT_NORMAL)
+             != NGX_OK)
+         {
+             goto failed;
+diff --git a/src/http/ngx_http_upstream.c b/src/http/ngx_http_upstream.c
+index c54ef39..a73b650 100644
+--- a/src/http/ngx_http_upstream.c
++++ b/src/http/ngx_http_upstream.c
+@@ -2067,7 +2067,8 @@ ngx_http_upstream_ssl_certificate(ngx_http_request_t *r,
+ 
+     if (ngx_ssl_connection_certificate(c, r->pool, &cert, &key,
+                                        u->conf->ssl_certificate_cache,
+-                                       u->conf->ssl_passwords)
++                                       u->conf->ssl_passwords,
++                                       NGX_SSL_CERT_NORMAL)
+         != NGX_OK)
+     {
+         return NGX_ERROR;
+diff --git a/src/stream/ngx_stream_proxy_module.c b/src/stream/ngx_stream_proxy_module.c
+index e8c71b7..be1e7da 100644
+--- a/src/stream/ngx_stream_proxy_module.c
++++ b/src/stream/ngx_stream_proxy_module.c
+@@ -1641,7 +1641,8 @@ ngx_stream_proxy_ssl_certificate(ngx_stream_session_t *s)
+ 
+     if (ngx_ssl_connection_certificate(c, c->pool, &cert, &key,
+                                        pscf->ssl_certificate_cache,
+-                                       pscf->ssl_passwords)
++                                       pscf->ssl_passwords,
++                                       NGX_SSL_CERT_NORMAL)
+         != NGX_OK)
+     {
+         return NGX_ERROR;
+@@ -2702,7 +2703,8 @@ ngx_stream_proxy_set_ssl(ngx_conf_t *cf, ngx_stream_proxy_srv_conf_t *pscf)
+             if (ngx_ssl_certificate(cf, pscf->ssl,
+                                     &pscf->ssl_certificate->value,
+                                     &pscf->ssl_certificate_key->value,
+-                                    pscf->ssl_passwords)
++                                    pscf->ssl_passwords,
++                                    NGX_SSL_CERT_NORMAL)
+                 != NGX_OK)
+             {
+                 return NGX_ERROR;
+diff --git a/src/stream/ngx_stream_ssl_module.c b/src/stream/ngx_stream_ssl_module.c
+index be1e503..34147a6 100644
+--- a/src/stream/ngx_stream_ssl_module.c
++++ b/src/stream/ngx_stream_ssl_module.c
+@@ -790,7 +790,8 @@ ngx_stream_ssl_certificate(ngx_ssl_conn_t *ssl_conn, void *arg)
+ 
+         if (ngx_ssl_connection_certificate(c, c->pool, &cert, &key,
+                                            sscf->certificate_cache,
+-                                           sscf->passwords)
++                                           sscf->passwords,
++                                           NGX_SSL_CERT_NORMAL)
+             != NGX_OK)
+         {
+             return 0;

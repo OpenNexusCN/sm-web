@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>此路无门</title>
+<style>
+  :root{--paper:#f4efe4;--ink:#14161a;--muted:#5d5a52;--cinnabar:#a83a2f;--gold:#b8892f;--cloud:rgba(20,22,26,.10)}
+  @media (prefers-color-scheme:dark){:root{--paper:#0c0e12;--ink:#ece6d9;--muted:#9b968a;--cinnabar:#e07663;--gold:#e0bc62;--cloud:rgba(236,230,217,.10)}}
+  *{box-sizing:border-box}html,body{height:100%}
+  body{margin:0;display:grid;place-items:center;overflow:hidden;background:radial-gradient(120% 80% at 50% -10%,color-mix(in srgb,var(--gold) 10%,transparent),transparent 60%),var(--paper);color:var(--ink);font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",SimSun,serif}
+  .scene{position:relative;width:min(92vw,680px);padding:clamp(2.25rem,6vw,4.5rem) clamp(1.5rem,5vw,3.5rem);text-align:center}
+  .scene::before{content:"";position:absolute;left:50%;top:10%;width:46vmin;height:20vmin;transform:translateX(-50%);border-radius:50%;border:1px solid var(--cloud);box-shadow:8vmin 4vmin 0 -2px var(--cloud),-9vmin 2vmin 0 -2px var(--cloud);opacity:.8;pointer-events:none}
+  .seal{width:48px;height:48px;margin:0 auto 1.4rem;border:1px solid color-mix(in srgb,var(--cinnabar) 60%,transparent);border-radius:3px;transform:rotate(-3deg);display:grid;place-items:center;color:var(--cinnabar);font-size:.72rem;letter-spacing:.2em;text-indent:.2em}
+  .eyebrow{margin:0 0 .8rem;color:var(--cinnabar);font-size:.76rem;letter-spacing:.4em;text-indent:.4em}
+  h1{margin:0;font-size:clamp(1.9rem,6.5vw,2.9rem);letter-spacing:.14em;text-indent:.14em;font-weight:600}
+  .verse{margin:1.1rem auto 0;max-width:28em;color:var(--muted);font-size:clamp(.85rem,2.7vw,.98rem);line-height:1.9;letter-spacing:.06em}
+  .note{margin:1.4rem auto 0;max-width:30em;color:var(--muted);font-size:clamp(.74rem,2.4vw,.84rem);line-height:1.8;opacity:.9}
+</style>
+</head>
+<body>
+  <main class="scene">
+    <div class="seal" aria-hidden="true">404</div>
+    <p class="eyebrow">云深 · 不知处</p>
+    <h1>此路无门</h1>
+    <p class="verse">你要找的路径不在此山之中。</p>
+    <p class="note">请检查地址，或返回上一程。</p>
+  </main>
+</body>
+</html>

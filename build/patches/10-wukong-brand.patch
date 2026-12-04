@@ -1,0 +1,512 @@
+diff --git a/html/50x.html b/html/50x.html
+index a57c2f9..bd6fa64 100644
+--- a/html/50x.html
++++ b/html/50x.html
+@@ -1,19 +1,117 @@
+ <!DOCTYPE html>
+-<html>
++<html lang="zh-CN">
+ <head>
+-<title>Error</title>
++<meta charset="utf-8">
++<meta name="viewport" content="width=device-width, initial-scale=1">
++<title>云路暂阻</title>
+ <style>
+-html { color-scheme: light dark; }
+-body { width: 35em; margin: 0 auto;
+-font-family: Tahoma, Verdana, Arial, sans-serif; }
++  :root {
++    --paper: #f4efe4;
++    --ink: #14161a;
++    --muted: #5d5a52;
++    --cinnabar: #a83a2f;
++    --gold: #b8892f;
++    --cloud: rgba(20, 22, 26, .10);
++  }
++  @media (prefers-color-scheme: dark) {
++    :root {
++      --paper: #0c0e12;
++      --ink: #ece6d9;
++      --muted: #9b968a;
++      --cinnabar: #e07663;
++      --gold: #e0bc62;
++      --cloud: rgba(236, 230, 217, .10);
++    }
++  }
++  * { box-sizing: border-box; }
++  html, body { height: 100%; }
++  body {
++    margin: 0;
++    display: grid;
++    place-items: center;
++    overflow: hidden;
++    background:
++      radial-gradient(120% 80% at 50% -10%, color-mix(in srgb, var(--cinnabar) 9%, transparent), transparent 60%),
++      var(--paper);
++    color: var(--ink);
++    font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", SimSun, serif;
++  }
++  .scene {
++    position: relative;
++    width: min(92vw, 680px);
++    padding: clamp(2.25rem, 6vw, 4.5rem) clamp(1.5rem, 5vw, 3.5rem);
++    text-align: center;
++  }
++  .scene::before {
++    content: "";
++    position: absolute;
++    left: 50%;
++    top: 8%;
++    width: 52vmin;
++    height: 22vmin;
++    transform: translateX(-50%);
++    border-radius: 50%;
++    border: 1px solid var(--cloud);
++    box-shadow: 8vmin 4vmin 0 -2px var(--cloud), -9vmin 2vmin 0 -2px var(--cloud);
++    opacity: .8;
++    pointer-events: none;
++  }
++  .cloud-mark {
++    width: 46px;
++    height: 46px;
++    margin: 0 auto 1.5rem;
++    border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
++    border-radius: 50%;
++    position: relative;
++  }
++  .cloud-mark::before,
++  .cloud-mark::after {
++    content: "";
++    position: absolute;
++    border-radius: 50%;
++    border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
++  }
++  .cloud-mark::before { width: 18px; height: 18px; left: -9px; top: 12px; }
++  .cloud-mark::after  { width: 22px; height: 22px; right: -11px; top: 8px; }
++  .eyebrow {
++    margin: 0 0 .8rem;
++    color: var(--cinnabar);
++    font-size: .76rem;
++    letter-spacing: .4em;
++    text-indent: .4em;
++  }
++  h1 {
++    margin: 0;
++    font-size: clamp(1.8rem, 6.5vw, 2.8rem);
++    letter-spacing: .14em;
++    text-indent: .14em;
++    font-weight: 600;
++  }
++  .verse {
++    margin: 1.1rem auto 0;
++    max-width: 28em;
++    color: var(--muted);
++    font-size: clamp(.85rem, 2.7vw, .98rem);
++    line-height: 1.9;
++    letter-spacing: .06em;
++  }
++  .note {
++    margin: 1.4rem auto 0;
++    max-width: 30em;
++    color: var(--muted);
++    font-size: clamp(.74rem, 2.4vw, .84rem);
++    line-height: 1.8;
++    opacity: .9;
++  }
+ </style>
+ </head>
+ <body>
+-<h1>An error occurred.</h1>
+-<p>Sorry, the page you are looking for is currently unavailable.<br/>
+-Please try again later.</p>
+-<p>If you are the system administrator of this resource then you should check
+-the error log for details.</p>
+-<p><em>Faithfully yours, nginx.</em></p>
++  <main class="scene">
++    <div class="cloud-mark" aria-hidden="true"></div>
++    <p class="eyebrow">筋斗云 · 暂歇</p>
++    <h1>云路暂阻</h1>
++    <p class="verse">请稍后重试。如需排查，请联系系统管理员。</p>
++    <p class="note">服务仍在，只是这一程云路尚未打通。</p>
++  </main>
+ </body>
+ </html>
+diff --git a/html/index.html b/html/index.html
+index 75bcddc..23842c2 100644
+--- a/html/index.html
++++ b/html/index.html
+@@ -1,27 +1,134 @@
+ <!DOCTYPE html>
+-<html>
++<html lang="zh-CN">
+ <head>
+-<title>Welcome to nginx!</title>
++<meta charset="utf-8">
++<meta name="viewport" content="width=device-width, initial-scale=1">
++<title>wukong</title>
+ <style>
+-html { color-scheme: light dark; }
+-body { width: 35em; margin: 0 auto;
+-font-family: Tahoma, Verdana, Arial, sans-serif; }
++  :root {
++    --paper: #f4efe4;
++    --ink: #14161a;
++    --muted: #5d5a52;
++    --cinnabar: #a83a2f;
++    --gold: #b8892f;
++    --cloud: rgba(20, 22, 26, .10);
++  }
++  @media (prefers-color-scheme: dark) {
++    :root {
++      --paper: #0c0e12;
++      --ink: #ece6d9;
++      --muted: #9b968a;
++      --cinnabar: #e07663;
++      --gold: #e0bc62;
++      --cloud: rgba(236, 230, 217, .10);
++    }
++  }
++  * { box-sizing: border-box; }
++  html, body { height: 100%; }
++  body {
++    margin: 0;
++    display: grid;
++    place-items: center;
++    overflow: hidden;
++    background:
++      radial-gradient(120% 80% at 50% -10%, color-mix(in srgb, var(--gold) 10%, transparent), transparent 60%),
++      var(--paper);
++    color: var(--ink);
++    font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", SimSun, serif;
++  }
++  .scene {
++    position: relative;
++    width: min(92vw, 720px);
++    padding: clamp(2.25rem, 6vw, 4.5rem) clamp(1.5rem, 5vw, 3.5rem);
++    text-align: center;
++  }
++  .scene::before,
++  .scene::after {
++    content: "";
++    position: absolute;
++    width: 42vmin;
++    height: 42vmin;
++    border-radius: 50%;
++    border: 1px solid var(--cloud);
++    filter: blur(.2px);
++    pointer-events: none;
++  }
++  .scene::before { left: -18vmin; top: -10vmin; box-shadow: 4vmin 6vmin 0 -1px var(--cloud); }
++  .scene::after  { right: -20vmin; bottom: -14vmin; box-shadow: -5vmin -4vmin 0 -1px var(--cloud); }
++
++  .staff {
++    width: 6px;
++    height: clamp(84px, 16vh, 140px);
++    margin: 0 auto 1.6rem;
++    border-radius: 99px;
++    background: linear-gradient(180deg, var(--gold) 0 12%, var(--ink) 12% 88%, var(--gold) 88% 100%);
++    box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 45%, transparent);
++  }
++  .eyebrow {
++    margin: 0 0 .7rem;
++    color: var(--cinnabar);
++    font-size: clamp(.72rem, 2.6vw, .82rem);
++    letter-spacing: .42em;
++    text-indent: .42em;
++  }
++  h1 {
++    margin: 0;
++    font-size: clamp(2.4rem, 9vw, 4.2rem);
++    line-height: 1.05;
++    letter-spacing: .12em;
++    text-indent: .12em;
++    font-weight: 600;
++  }
++  .verse {
++    margin: 1.15rem auto 0;
++    max-width: 26em;
++    color: var(--muted);
++    font-size: clamp(.92rem, 3vw, 1.05rem);
++    line-height: 1.9;
++    letter-spacing: .08em;
++  }
++  .rule {
++    width: min(64%, 22rem);
++    height: 1px;
++    margin: 1.7rem auto;
++    background: linear-gradient(90deg, transparent, var(--cloud), transparent);
++  }
++  .note {
++    margin: 0 auto;
++    max-width: 30em;
++    color: var(--muted);
++    font-size: clamp(.78rem, 2.6vw, .9rem);
++    line-height: 1.85;
++  }
++  .seal {
++    display: inline-block;
++    margin-top: 1.6rem;
++    padding: .32rem .6rem;
++    border: 1px solid color-mix(in srgb, var(--cinnabar) 65%, transparent);
++    border-radius: 2px;
++    color: var(--cinnabar);
++    font-size: .72rem;
++    letter-spacing: .32em;
++    text-indent: .32em;
++    transform: rotate(-2deg);
++  }
++  @media (prefers-reduced-motion: no-preference) {
++    .scene { animation: rise .7s ease-out both; }
++    .staff { animation: settle 1.1s cubic-bezier(.16, 1, .3, 1) both; }
++  }
++  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
++  @keyframes settle { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+ </style>
+ </head>
+ <body>
+-<h1>Welcome to nginx!</h1>
+-<p>If you see this page, nginx is successfully installed and working.
+-Further configuration is required for the web server, reverse proxy, 
+-API gateway, load balancer, content cache, or other features.</p>
+-
+-<p>For online documentation and support please refer to
+-<a href="https://nginx.org/">nginx.org</a>.<br/>
+-To engage with the community please visit
+-<a href="https://community.nginx.org/">community.nginx.org</a>.<br/>
+-For enterprise grade support, professional services, additional 
+-security features and capabilities please refer to
+-<a href="https://f5.com/nginx">f5.com/nginx</a>.</p>
+-
+-<p><em>Thank you for using nginx.</em></p>
++  <main class="scene">
++    <div class="staff" aria-hidden="true"></div>
++    <p class="eyebrow">花果山 · 水帘洞</p>
++    <h1>wukong</h1>
++    <p class="verse">定海神针镇波涛，筋斗云开万里遥。</p>
++    <div class="rule" aria-hidden="true"></div>
++    <p class="note">服务已就绪。请通过设置助手完成证书、站点与防护策略配置。</p>
++    <span class="seal">齐天大圣</span>
++  </main>
+ </body>
+ </html>
+diff --git a/src/core/nginx.c b/src/core/nginx.c
+index a71d4ce..8bb7464 100644
+--- a/src/core/nginx.c
++++ b/src/core/nginx.c
+@@ -410,11 +410,11 @@ main(int argc, char *const *argv)
+ static void
+ ngx_show_version_info(void)
+ {
+-    ngx_write_stderr("nginx version: " NGINX_VER_BUILD NGX_LINEFEED);
++    ngx_write_stderr("wukong version: " NGINX_VER_BUILD NGX_LINEFEED);
+ 
+     if (ngx_show_help) {
+         ngx_write_stderr(
+-            "Usage: nginx [-?hvVtTq] [-s signal] [-p prefix]" NGX_LINEFEED
++            "Usage: wukong [-?hvVtTq] [-s signal] [-p prefix]" NGX_LINEFEED
+             "             [-e filename] [-c filename] [-g directives]"
+                           NGX_LINEFEED NGX_LINEFEED
+             "Options:" NGX_LINEFEED
+diff --git a/src/core/nginx.h b/src/core/nginx.h
+index 341f5e0..1cfd1dd 100644
+--- a/src/core/nginx.h
++++ b/src/core/nginx.h
+@@ -10,11 +10,11 @@
+ 
+ 
+ #define nginx_version      1031010
+-#define NGINX_VERSION      "1.31.10"
+-#define NGINX_VER          "nginx/" NGINX_VERSION
++#define NGINX_VERSION      "1.0.0"
++#define NGINX_VER          "wukong"
+ 
+ #ifdef NGX_BUILD
+-#define NGINX_VER_BUILD    NGINX_VER " (" NGX_BUILD ")"
++#define NGINX_VER_BUILD    NGINX_VER
+ #else
+ #define NGINX_VER_BUILD    NGINX_VER
+ #endif
+diff --git a/src/core/ngx_log.c b/src/core/ngx_log.c
+index 0c09426..ecab40d 100644
+--- a/src/core/ngx_log.c
++++ b/src/core/ngx_log.c
+@@ -202,9 +202,9 @@ ngx_log_error_core(ngx_uint_t level, ngx_log_t *log, ngx_err_t err,
+         return;
+     }
+ 
+-    msg -= (7 + err_levels[level].len + 3);
++    msg -= (8 + err_levels[level].len + 3);
+ 
+-    (void) ngx_sprintf(msg, "nginx: [%V] ", &err_levels[level]);
++    (void) ngx_sprintf(msg, "wukong: [%V] ", &err_levels[level]);
+ 
+     (void) ngx_write_console(ngx_stderr, msg, p - msg);
+ }
+@@ -264,7 +264,7 @@ ngx_log_stderr(ngx_err_t err, const char *fmt, ...)
+ 
+     last = errstr + NGX_MAX_ERROR_STR;
+ 
+-    p = ngx_cpymem(errstr, "nginx: ", 7);
++    p = ngx_cpymem(errstr, "wukong: ", 8);
+ 
+     va_start(args, fmt);
+     p = ngx_vslprintf(p, last, fmt, args);
+diff --git a/src/core/ngx_syslog.c b/src/core/ngx_syslog.c
+index bad45bd..ff48c34 100644
+--- a/src/core/ngx_syslog.c
++++ b/src/core/ngx_syslog.c
+@@ -64,7 +64,7 @@ ngx_syslog_process_conf(ngx_conf_t *cf, ngx_syslog_peer_t *peer)
+     }
+ 
+     if (peer->tag.data == NULL) {
+-        ngx_str_set(&peer->tag, "nginx");
++        ngx_str_set(&peer->tag, "wukong");
+     }
+ 
+     peer->hostname = &cf->cycle->hostname;
+diff --git a/src/event/ngx_event.c b/src/event/ngx_event.c
+index a531922..89d13dd 100644
+--- a/src/event/ngx_event.c
++++ b/src/event/ngx_event.c
+@@ -564,7 +564,7 @@ ngx_event_module_init(ngx_cycle_t *cycle)
+ #endif
+ 
+     shm.size = size;
+-    ngx_str_set(&shm.name, "nginx_shared_zone");
++    ngx_str_set(&shm.name, "wukong_shared_zone");
+     shm.log = cycle->log;
+ 
+     if (ngx_shm_alloc(&shm) != NGX_OK) {
+diff --git a/src/event/ngx_event_openssl.c b/src/event/ngx_event_openssl.c
+index 3fb38ac..cd85c8b 100644
+--- a/src/event/ngx_event_openssl.c
++++ b/src/event/ngx_event_openssl.c
+@@ -180,7 +180,7 @@ ngx_ssl_init(ngx_log_t *log)
+     }
+ 
+ #ifndef OPENSSL_NO_STDIO
+-    if (OPENSSL_INIT_set_config_appname(init, "nginx") == 0) {
++    if (OPENSSL_INIT_set_config_appname(init, "wukong") == 0) {
+         ngx_ssl_error(NGX_LOG_ALERT, log, 0,
+                       "OPENSSL_INIT_set_config_appname() failed");
+         return NGX_ERROR;
+@@ -211,7 +211,7 @@ ngx_ssl_init(ngx_log_t *log)
+ 
+ #endif
+ 
+-    OPENSSL_config("nginx");
++    OPENSSL_config("wukong");
+ 
+     SSL_library_init();
+     SSL_load_error_strings();
+diff --git a/src/http/ngx_http_header_filter_module.c b/src/http/ngx_http_header_filter_module.c
+index 15215c5..51a31fb 100644
+--- a/src/http/ngx_http_header_filter_module.c
++++ b/src/http/ngx_http_header_filter_module.c
+@@ -47,7 +47,7 @@ ngx_module_t  ngx_http_header_filter_module = {
+ };
+ 
+ 
+-static u_char ngx_http_server_string[] = "Server: nginx" CRLF;
++static u_char ngx_http_server_string[] = "Server: wukong" CRLF;
+ static u_char ngx_http_server_full_string[] = "Server: " NGINX_VER CRLF;
+ static u_char ngx_http_server_build_string[] = "Server: " NGINX_VER_BUILD CRLF;
+ 
+diff --git a/src/http/ngx_http_special_response.c b/src/http/ngx_http_special_response.c
+index 2984ffe..df7e1b9 100644
+--- a/src/http/ngx_http_special_response.c
++++ b/src/http/ngx_http_special_response.c
+@@ -33,7 +33,7 @@ static u_char ngx_http_error_build_tail[] =
+ 
+ 
+ static u_char ngx_http_error_tail[] =
+-"<hr><center>nginx</center>" CRLF
++"<hr><center>wukong</center>" CRLF
+ "</body>" CRLF
+ "</html>" CRLF
+ ;
+diff --git a/src/http/v2/ngx_http_v2_filter_module.c b/src/http/v2/ngx_http_v2_filter_module.c
+index e91eb58..2cd5c7f 100644
+--- a/src/http/v2/ngx_http_v2_filter_module.c
++++ b/src/http/v2/ngx_http_v2_filter_module.c
+@@ -120,7 +120,6 @@ ngx_http_v2_header_filter(ngx_http_request_t *r)
+     ngx_http_core_srv_conf_t  *cscf;
+     u_char                     addr[NGX_SOCKADDR_STRLEN];
+ 
+-    static const u_char nginx[5] = { 0x84, 0xaa, 0x63, 0x55, 0xe7 };
+ #if (NGX_HTTP_GZIP)
+     static const u_char accept_encoding[12] = {
+         0x8b, 0x84, 0x84, 0x2d, 0x69, 0x5b, 0x05, 0x44, 0x3c, 0x86, 0xaa, 0x6f
+@@ -232,7 +231,7 @@ ngx_http_v2_header_filter(ngx_http_request_t *r)
+             len += 1 + nginx_ver_build_len;
+ 
+         } else {
+-            len += 1 + sizeof(nginx);
++            len += 1 + ngx_http_v2_literal_size("wukong");
+         }
+     }
+ 
+@@ -456,7 +455,7 @@ ngx_http_v2_header_filter(ngx_http_request_t *r)
+ 
+         } else {
+             ngx_log_debug0(NGX_LOG_DEBUG_HTTP, fc->log, 0,
+-                           "http2 output header: \"server: nginx\"");
++                           "http2 output header: \"server: wukong\"");
+         }
+ 
+         *pos++ = ngx_http_v2_inc_indexed(NGX_HTTP_V2_SERVER_INDEX);
+@@ -481,7 +480,16 @@ ngx_http_v2_header_filter(ngx_http_request_t *r)
+             pos = ngx_cpymem(pos, nginx_ver_build, nginx_ver_build_len);
+ 
+         } else {
+-            pos = ngx_cpymem(pos, nginx, sizeof(nginx));
++            static size_t wukong_len = 0;
++            static u_char wukong[ngx_http_v2_literal_size("wukong")];
++
++            if (wukong[0] == '\0') {
++                p = ngx_http_v2_write_value(wukong, (u_char *) "wukong",
++                                            sizeof("wukong") - 1, tmp);
++                wukong_len = p - wukong;
++            }
++
++            pos = ngx_cpymem(pos, wukong, wukong_len);
+         }
+     }
+ 
+diff --git a/src/http/v3/ngx_http_v3_filter_module.c b/src/http/v3/ngx_http_v3_filter_module.c
+index e3f1536..aa4dd8e 100644
+--- a/src/http/v3/ngx_http_v3_filter_module.c
++++ b/src/http/v3/ngx_http_v3_filter_module.c
+@@ -169,7 +169,7 @@ ngx_http_v3_header_filter(ngx_http_request_t *r)
+             n = sizeof(NGINX_VER_BUILD) - 1;
+ 
+         } else {
+-            n = sizeof("nginx") - 1;
++            n = sizeof("wukong") - 1;
+         }
+ 
+         len += ngx_http_v3_encode_field_lri(NULL, 0,
+@@ -352,8 +352,8 @@ ngx_http_v3_header_filter(ngx_http_request_t *r)
+             n = sizeof(NGINX_VER_BUILD) - 1;
+ 
+         } else {
+-            p = (u_char *) "nginx";
+-            n = sizeof("nginx") - 1;
++            p = (u_char *) "wukong";
++            n = sizeof("wukong") - 1;
+         }
+ 
+         ngx_log_debug2(NGX_LOG_DEBUG_HTTP, c->log, 0,
+diff --git a/src/os/unix/ngx_setproctitle.c b/src/os/unix/ngx_setproctitle.c
+index 91afa51..42af184 100644
+--- a/src/os/unix/ngx_setproctitle.c
++++ b/src/os/unix/ngx_setproctitle.c
+@@ -89,7 +89,7 @@ ngx_setproctitle(char *title)
+ 
+     ngx_os_argv[1] = NULL;
+ 
+-    p = ngx_cpystrn((u_char *) ngx_os_argv[0], (u_char *) "nginx: ",
++    p = ngx_cpystrn((u_char *) ngx_os_argv[0], (u_char *) "wukong: ",
+                     ngx_os_argv_last - ngx_os_argv[0]);
+ 
+     p = ngx_cpystrn(p, (u_char *) title, ngx_os_argv_last - (char *) p);

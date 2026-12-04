@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "brand": "wukong",
+  "listen": {
+    "https": 443,
+    "http": 80,
+    "ipv6": true,
+    "admin": "127.0.0.1:8443"
+  },
+  "routing": {
+    "mode": "path",
+    "default_site": "app1"
+  },
+  "tls": {
+    "default_profile": "dual",
+    "profiles": {
+      "dual": {
+        "ntls": true,
+        "tls12": true,
+        "tls13": true,
+        "hsts": 31536000,
+        "sm_ciphers": "ECC-SM2-SM4-GCM-SM3:ECDHE-SM2-SM4-GCM-SM3:ECC-SM2-SM4-CBC-SM3:ECDHE-SM2-SM4-CBC-SM3",
+        "ciphers": "ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305",
+        "curves": "X25519:prime256v1:secp384r1"
+      }
+    }
+  },
+  "sites": [
+    {
+      "id": "app1",
+      "mode": "path",
+      "path": "/app1/",
+      "strip_prefix": true,
+      "websocket": true,
+      "websocket_path": "/app1/ws/",
+      "tls_profile": "dual",
+      "cert": "/opt/apps/wukong/certs/default",
+      "shield_profile": "java-strict",
+      "upstreams": [
+        {
+          "url": "http://127.0.0.1:8080",
+          "weight": 1,
+          "health_check": "/health"
+        }
+      ],
+      "limits": {
+        "rate": "20r/s",
+        "burst": 40,
+        "conn": 50,
+        "body": "10m"
+      },
+      "access": {
+        "allow_cidrs": [],
+        "methods": [
+          "GET",
+          "POST",
+          "HEAD",
+          "OPTIONS"
+        ]
+      }
+    }
+  ],
+  "shield": {
+    "profiles": {
+      "java-strict": {
+        "level": "high",
+        "extends": "medium"
+      }
+    }
+  },
+  "knock": {
+    "enabled": true,
+    "interfaces": [
+      "eth0"
+    ],
+    "port": 62201,
+    "window": 60,
+    "actions_file": "/opt/apps/wukong/conf/knock/actions.json",
+    "clients_dir": "/opt/apps/wukong/conf/knock/clients.d"
+  },
+  "firewall": {
+    "backend": "auto",
+    "default_policy": "drop",
+    "allow_ports": [
+      80,
+      443
+    ],
+    "allow_cidrs": [
+      "127.0.0.1/32",
+      "::1/128"
+    ],
+    "management_ports": [
+      22
+    ]
+  },
+  "guard": {
+    "enabled": true,
+    "ban_ttl": 600,
+    "thresholds": [
+      {
+        "window": 60,
+        "hits": 20,
+        "ttl": 600
+      }
+    ]
+  },
+  "logs": {
+    "access_log": "/opt/apps/wukong/logs/access.log",
+    "error_log": "/opt/apps/wukong/logs/error.log",
+    "keep": 14
+  }
+}

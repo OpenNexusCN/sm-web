@@ -1,0 +1,50 @@
+diff --git a/src/event/ngx_event_openssl.c b/src/event/ngx_event_openssl.c
+index 6648dfd..3fb38ac 100644
+--- a/src/event/ngx_event_openssl.c
++++ b/src/event/ngx_event_openssl.c
+@@ -9,8 +9,17 @@
+ #include <ngx_core.h>
+ #include <ngx_event.h>
+ 
+-#if (NGX_ZLIB && defined TLSEXT_cert_compression_zlib)
++/*
++ * TLS certificate compression with the CBB API is provided by BoringSSL
++ * and AWS-LC only.  Some OpenSSL derivatives (e.g. Tongsuo) define
++ * TLSEXT_cert_compression_zlib without providing this API.
++ */
++#if (NGX_ZLIB && defined TLSEXT_cert_compression_zlib) \
++    && (defined(OPENSSL_IS_BORINGSSL) || defined(OPENSSL_IS_AWSLC))
++#define NGX_SSL_CERT_COMPRESSION  1
+ #include <zlib.h>
++#else
++#define NGX_SSL_CERT_COMPRESSION  0
+ #endif
+ 
+ 
+@@ -23,7 +32,7 @@ typedef struct {
+ 
+ 
+ static ngx_inline ngx_int_t ngx_ssl_cert_already_in_hash(void);
+-#if (NGX_ZLIB && defined TLSEXT_cert_compression_zlib)
++#if (NGX_SSL_CERT_COMPRESSION)
+ static int ngx_ssl_cert_compression_callback(ngx_ssl_conn_t *ssl_conn,
+     CBB *out, const uint8_t *in, size_t in_len);
+ static void *ngx_ssl_cert_compression_alloc(void *opaque, u_int items,
+@@ -851,7 +860,7 @@ ngx_ssl_certificate_compression(ngx_conf_t *cf, ngx_ssl_t *ssl,
+ 
+     SSL_CTX_clear_options(ssl->ctx, SSL_OP_NO_TX_CERTIFICATE_COMPRESSION);
+ 
+-#elif (NGX_ZLIB && defined TLSEXT_cert_compression_zlib)
++#elif (NGX_SSL_CERT_COMPRESSION)
+ 
+     if (SSL_CTX_add_cert_compression_alg(ssl->ctx, TLSEXT_cert_compression_zlib,
+                                          ngx_ssl_cert_compression_callback,
+@@ -875,7 +884,7 @@ ngx_ssl_certificate_compression(ngx_conf_t *cf, ngx_ssl_t *ssl,
+ }
+ 
+ 
+-#if (NGX_ZLIB && defined TLSEXT_cert_compression_zlib)
++#if (NGX_SSL_CERT_COMPRESSION)
+ 
+ static int
+ ngx_ssl_cert_compression_callback(ngx_ssl_conn_t *ssl_conn, CBB *out,

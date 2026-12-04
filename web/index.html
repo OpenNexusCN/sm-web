@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>wukong 控制台</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div id="auth" class="auth" hidden>
+    <div class="auth-card">
+      <div class="brand">
+        <span class="brand-mark">悟</span>
+        <div>
+          <h1>wukong</h1>
+          <p class="muted">安全网关控制台</p>
+        </div>
+      </div>
+      <form id="login-form" hidden>
+        <label>管理口令
+          <input id="login-password" type="password" autocomplete="current-password" required>
+        </label>
+        <button class="btn primary" type="submit">进入控制台</button>
+      </form>
+      <form id="setup-form" hidden>
+        <p class="muted">首次启动：输入服务器上 <code>data/setup-token</code> 的令牌，并设置管理口令。</p>
+        <label>Setup Token
+          <input id="setup-token" type="password" autocomplete="off" required>
+        </label>
+        <label>设置管理口令（至少 12 位）
+          <input id="setup-password" type="password" autocomplete="new-password" minlength="12" required>
+        </label>
+        <label>确认口令
+          <input id="setup-password2" type="password" autocomplete="new-password" minlength="12" required>
+        </label>
+        <button class="btn primary" type="submit">初始化控制台</button>
+      </form>
+      <p id="auth-error" class="error" role="alert"></p>
+    </div>
+  </div>
+
+  <div id="app" class="shell" hidden>
+    <aside class="sidebar">
+      <div class="brand small">
+        <span class="brand-mark">悟</span>
+        <div><h1>wukong</h1><p class="muted">gateway console</p></div>
+      </div>
+      <nav id="nav">
+        <button data-page="dashboard" class="nav-item active">总览</button>
+        <button data-page="sites" class="nav-item">站点与转发</button>
+        <button data-page="certs" class="nav-item">证书</button>
+        <button data-page="shield" class="nav-item">防护</button>
+        <button data-page="firewall" class="nav-item">防火墙</button>
+        <button data-page="knock" class="nav-item">敲门</button>
+        <button data-page="logs" class="nav-item">日志</button>
+      </nav>
+      <div class="sidebar-foot">
+        <span id="fw-chip" class="chip">firewall: --</span>
+        <button id="logout" class="btn ghost small-btn">退出</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow" id="page-eyebrow">控制室</p>
+          <h2 id="page-title">总览</h2>
+        </div>
+        <div class="top-actions">
+          <span id="session-chip" class="chip ok">已认证</span>
+          <button id="refresh" class="btn ghost small-btn">刷新</button>
+        </div>
+      </header>
+      <section id="content" class="content"></section>
+    </main>
+  </div>
+
+  <div id="modal" class="modal" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modal-title">详情</h3>
+        <button id="modal-close" class="btn ghost small-btn">关闭</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+  <div id="toast" class="toast" hidden></div>
+</body>
+</html>

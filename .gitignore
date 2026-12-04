@@ -1,0 +1,20 @@
+# 私有参考与方案文档（按要求不提交）
+/docs/
+/参考代码以及文档/
+
+# 构建产物（第三方源码固定提交在 third_party/src/）
+/build/work/
+/build/out/
+/dist/
+
+# 密钥与本地测试产物
+*.key
+*.pem
+*.crt
+*.csr
+*.srl
+*.p12
+
+# 编辑器/系统
+.DS_Store
+*.swp
