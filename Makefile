@@ -33,10 +33,10 @@ certs:
 	bash build/gen-cert-bundle.sh
 
 go:
-	go build -trimpath -ldflags='-s -w' -o $(OUT)/wukong-setup ./cmd/wukong-setup
-	go build -trimpath -ldflags='-s -w' -o $(OUT)/wukong-knock ./cmd/wukong-knock
-	go build -trimpath -ldflags='-s -w' -o $(OUT)/wukong-knockd ./cmd/wukong-knockd
-	go build -trimpath -ldflags='-s -w' -o $(OUT)/wukong-guard ./cmd/wukong-guard
+	go build -buildvcs=false -trimpath -ldflags='-s -w' -o $(OUT)/wukong-setup ./cmd/wukong-setup
+	go build -buildvcs=false -trimpath -ldflags='-s -w' -o $(OUT)/wukong-knock ./cmd/wukong-knock
+	go build -buildvcs=false -trimpath -ldflags='-s -w' -o $(OUT)/wukong-knockd ./cmd/wukong-knockd
+	go build -buildvcs=false -trimpath -ldflags='-s -w' -o $(OUT)/wukong-guard ./cmd/wukong-guard
 
 fixtures:
 	go build -o $(OUT)/mock-backend ./test/fixtures/mock-backend

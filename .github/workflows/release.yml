@@ -173,7 +173,7 @@ jobs:
         run: |
           mkdir -p dist
           CGO_ENABLED=0 GOOS=windows GOARCH=386 \
-            go build -trimpath -ldflags="-s -w" -o dist/wukong-knock-windows-x86.exe ./cmd/wukong-knock
+            go build -buildvcs=false -trimpath -ldflags="-s -w" -o dist/wukong-knock-windows-x86.exe ./cmd/wukong-knock
           cat > dist/knock.example.json <<'EOF'
           {"server":"10.0.0.5","port":62201,"client_id":"ops-01","key":"REPLACE_WITH_KEY","profile":"sm","default_action":"ssh"}
           EOF

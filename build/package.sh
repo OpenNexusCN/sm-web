@@ -54,7 +54,7 @@ mkdir -p "$STAGE"/{bin,conf/nginx/errors,conf/shield,conf/knock/actions,conf/kno
 build_go() {
     local pkg="$1" name="$2"
     CGO_ENABLED=0 GOOS=linux GOARCH="$GOARCH" GOARM="$GOARM" \
-        go build -trimpath -ldflags='-s -w' -o "$STAGE/bin/$name" "$pkg"
+        go build -buildvcs=false -trimpath -ldflags='-s -w' -o "$STAGE/bin/$name" "$pkg"
 }
 build_go ./cmd/wukong-setup wukong-setup
 build_go ./cmd/wukong-knockd wukong-knockd
@@ -132,7 +132,7 @@ if [ "$SKIP_WINDOWS" = 1 ]; then
     exit 0
 fi
 CGO_ENABLED=0 GOOS=windows GOARCH=386 \
-    go build -trimpath -ldflags='-s -w' -o "$WORK/wukong-knock-windows-x86.exe" ./cmd/wukong-knock
+    go build -buildvcs=false -trimpath -ldflags='-s -w' -o "$WORK/wukong-knock-windows-x86.exe" ./cmd/wukong-knock
 cat > "$WORK/knock.example.json" <<'EOF'
 {
   "server": "10.0.0.5",
