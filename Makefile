@@ -66,5 +66,5 @@ test: go
 clean:
 	rm -rf $(WORK)/nginx-build $(OUT)
 
-dist:
-	@echo "packaging starts in phase P8"
+dist: go fixtures
+	bash build/package.sh --version "$$(cat VERSION)" --arch amd64 --out "$(ROOT)/dist"

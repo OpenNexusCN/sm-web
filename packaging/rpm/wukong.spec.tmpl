@@ -1,0 +1,93 @@
+Name:           wukong
+Version:        @VERSION@
+Release:        1%{?dist}
+Summary:        wukong secure HTTPS gateway
+License:        BSD-2-Clause AND Apache-2.0
+BuildArch:      @ARCH@
+Source0:        payload.tar.gz
+Requires:       glibc
+%if 0%{?rhel} == 7
+Requires:       iptables ipset
+%else
+Requires:       nftables
+%endif
+
+%description
+nginx + Tongsuo based gateway with TLCP/SM2 dual-stack TLS, fingerprint
+scrubbing, reverse proxy, njs shield, default-deny firewall, SPA port
+knocking and a local setup console.
+
+%prep
+
+%build
+
+%install
+rm -rf %{buildroot}
+mkdir -p %{buildroot}/opt/apps/wukong
+tar -xzf %{SOURCE0} -C %{buildroot}/opt/apps/wukong
+rm -f %{buildroot}/opt/apps/wukong/install.sh %{buildroot}/opt/apps/wukong/uninstall.sh
+
+%files
+%dir /opt/apps/wukong
+/opt/apps/wukong/bin
+/opt/apps/wukong/tools
+/opt/apps/wukong/njs
+/opt/apps/wukong/share
+/opt/apps/wukong/conf
+/opt/apps/wukong/conf/systemd
+/opt/apps/wukong/conf/nginx
+/opt/apps/wukong/conf/shield
+/opt/apps/wukong/conf/knock
+/opt/apps/wukong/conf/firewall
+%config(noreplace) /opt/apps/wukong/conf/wukong.example.json
+%config(noreplace) /opt/apps/wukong/conf/shield/rules.json
+%config(noreplace) /opt/apps/wukong/conf/knock/actions.json
+%dir /opt/apps/wukong/certs
+%dir /opt/apps/wukong/logs
+%dir /opt/apps/wukong/run
+%dir /opt/apps/wukong/cache
+%dir /opt/apps/wukong/data
+
+%pre
+if ! getent group wukong >/dev/null 2>&1; then groupadd --system wukong || :; fi
+if ! getent passwd wukong >/dev/null 2>&1; then useradd --system --no-create-home --shell /sbin/nologin --gid wukong wukong || :; fi
+
+%post
+PREFIX=/opt/apps/wukong
+for d in logs run cache data certs; do mkdir -p "$PREFIX/$d"; done
+chown -R root:root "$PREFIX/conf" "$PREFIX/tools" "$PREFIX/bin" "$PREFIX/njs" "$PREFIX/share" 2>/dev/null || :
+chown -R root:wukong "$PREFIX/conf" 2>/dev/null || :
+chown -R wukong:wukong "$PREFIX/logs" "$PREFIX/cache" "$PREFIX/run" 2>/dev/null || :
+chown -R root:root "$PREFIX/data" "$PREFIX/certs" 2>/dev/null || :
+if [ ! -f "$PREFIX/conf/wukong.json" ] && [ -f "$PREFIX/conf/wukong.example.json" ]; then
+    cp "$PREFIX/conf/wukong.example.json" "$PREFIX/conf/wukong.json"
+    chmod 0640 "$PREFIX/conf/wukong.json"
+fi
+if [ ! -f "$PREFIX/certs/default/sign.crt" ] && [ -x "$PREFIX/tools/gen-cert-bundle.sh" ]; then
+    OPENSSL="$PREFIX/tools/openssl" OUT="$PREFIX/certs/default" OPENSSL_CONF="$PREFIX/conf/openssl.cnf" \
+        "$PREFIX/tools/gen-cert-bundle.sh" >/dev/null 2>&1 || :
+fi
+if command -v systemctl >/dev/null 2>&1; then
+    for unit in "$PREFIX"/conf/systemd/*.service "$PREFIX"/conf/systemd/*.timer; do
+        [ -e "$unit" ] || continue
+        ln -sfn "$unit" "/etc/systemd/system/$(basename "$unit")"
+    done
+    systemctl daemon-reload >/dev/null 2>&1 || :
+    systemctl enable wukong.service wukong-knockd.service wukong-setup.service wukong-guard.service wukong-logs.timer >/dev/null 2>&1 || :
+    systemctl restart wukong.service wukong-knockd.service wukong-setup.service wukong-guard.service wukong-logs.timer >/dev/null 2>&1 || :
+fi
+
+%preun
+if command -v systemctl >/dev/null 2>&1; then
+    systemctl stop wukong.service wukong-knockd.service wukong-setup.service wukong-guard.service wukong-fw.service wukong-logs.timer >/dev/null 2>&1 || :
+    systemctl disable wukong.service wukong-knockd.service wukong-setup.service wukong-guard.service wukong-fw.service wukong-logs.timer >/dev/null 2>&1 || :
+fi
+
+%postun
+if [ "$1" = 0 ] && command -v systemctl >/dev/null 2>&1; then
+    systemctl daemon-reload >/dev/null 2>&1 || :
+fi
+
+%changelog
+* Fri Dec 04 2026 Wukong Maintainers <ops@example.invalid> - @VERSION@-1
+- Initial package.

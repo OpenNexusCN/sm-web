@@ -70,9 +70,7 @@
   },
   "knock": {
     "enabled": true,
-    "interfaces": [
-      "eth0"
-    ],
+    "interfaces": [],
     "port": 62201,
     "window": 60,
     "actions_file": "/opt/apps/wukong/conf/knock/actions.json",

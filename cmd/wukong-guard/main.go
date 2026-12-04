@@ -65,9 +65,21 @@ func main() {
 }
 
 func follow(ctx context.Context, path string, tracker *guard.Tracker, fwm *fw.Manager, once, dryRun bool) error {
-	f, err := os.Open(path)
-	if err != nil {
-		return err
+	var f *os.File
+	var err error
+	for {
+		f, err = os.Open(path)
+		if err == nil {
+			break
+		}
+		if !os.IsNotExist(err) || once {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-time.After(time.Second):
+		}
 	}
 	defer f.Close()
 	if !once {

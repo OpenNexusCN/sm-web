@@ -3,7 +3,7 @@
 基于 nginx + Tongsuo 的内网安全网关：国密 TLCP / 国际 TLS 双栈、去指纹、路径分流、
 WebSocket、SPA 敲门、内置防护与设置助手。
 
-> 当前进度：**P0–P6 已完成**：脚手架、国密构建、去指纹、配置转发、njs Shield、防火墙/SPA 敲门、设置助手。
+> 当前进度：**P0–P8 已完成**：脚手架、国密构建、去指纹、配置转发、njs Shield、防火墙/SPA 敲门、设置助手、systemd/目录规范、打包与 CI。
 > 方案见 `docs/方案.md`（按约定不提交）。本仓库的 `docs/` 与 `参考代码以及文档/` 均不提交 git；
 > 第三方源码固定在 `third_party/src/`。
 
@@ -143,6 +143,41 @@ make p6-e2e
   敲门客户端/动作、日志尾部。
 - 管理面默认 HTTP + 回环；生产用 SSH 隧道或 P7 接 TLS。
 
+## P7 安装 / systemd
+
+```bash
+# 本机临时前缀（非 root，不安装 systemd）
+deploy/install.sh --prefix /tmp/wk --no-systemd
+
+# 生产（root；默认不启用默认拒绝防火墙）
+sudo deploy/install.sh --prefix /opt/apps/wukong
+
+# 确认管理网段后再启用防火墙
+sudo /opt/apps/wukong/bin/wukong-setup fw apply --safe-seconds 600
+sudo /opt/apps/wukong/bin/wukong-setup fw confirm
+
+# 卸载（默认保留配置/证书/数据/日志）
+sudo deploy/uninstall.sh [--purge]
+```
+
+- 目录、日志、配置、证书、数据全部在 `/opt/apps/wukong`；systemd 单元实体在 `conf/systemd/`。
+- 单元：wukong / wukong-setup / wukong-knockd / wukong-guard / wukong-fw / wukong-logs.timer。
+- 日志轮转：`wukong-setup logs rotate`（nginx rename+USR1，Go 日志 copy-truncate）。
+- `wukong-fw.service` 只有存在 `conf/firewall.enabled` 时才执行，避免装机即失联。
+
+## P8 打包 / CI
+
+```bash
+make dist
+# dist/wukong-<ver>-linux-amd64.tar.gz
+# dist/wukong_<ver>_amd64.deb
+# dist/wukong-<ver>-windows-x86.zip
+```
+
+- tar.gz 含 install.sh/uninstall.sh；deb 含 postinst/prerm；rpm spec 在 `packaging/rpm/`。
+- Windows 包仅敲门客户端。
+- GitHub Actions：`.github/workflows/ci.yml`（测试/构建）、`release.yml`（tag `v*` 自动 + 手动触发，矩阵 amd64/arm64/armv7/rpm/windows）。
+
 ## 已验证
 
 - `wukong -V`：Tongsuo 8.5.0 / OpenSSL 3.5.4，`--with-ntls`。
@@ -159,6 +194,8 @@ make p6-e2e
   特权 E2E 脚本已提供，本机无 CAP_NET_RAW/CAP_NET_ADMIN 未执行。
 - 设置助手：`make p6-e2e` 15 项全过（首次令牌、CSRF、状态、站点 + 真实 `nginx -t`、
   证书生成、敲门客户端、审计、退出）；setup 覆盖率 83.2%，certs 81.0%。
+- 安装/打包：install 到临时前缀成功（证书生成、路径替换）；logs rotate 成功；
+  tar/deb/windows 包生成；rpm 需在 CI manylinux2014 环境构建。
 - 代理上下文头：`X-Real-IP`、`X-Forwarded-For/Proto/Host/Port` 完整传给可信后端；
   XFF/Real-IP 取直连地址，覆盖外部伪造值；不做请求侧屏蔽。
 

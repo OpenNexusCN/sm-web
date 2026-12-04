@@ -1,0 +1,15 @@
+[Unit]
+Description=wukong default-deny firewall
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/opt/apps/wukong/conf/firewall.enabled
+Before=wukong.service wukong-knockd.service wukong-guard.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/apps/wukong
+ExecStart=/opt/apps/wukong/bin/wukong-setup fw apply -config /opt/apps/wukong/conf/wukong.json -safe-seconds 0
+
+[Install]
+WantedBy=multi-user.target

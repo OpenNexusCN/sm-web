@@ -119,8 +119,8 @@ func TestConfigLoad(t *testing.T) {
 		t.Fatal("cidr reject")
 	}
 
-	if _, err := LoadClients(t.TempDir()); err == nil {
-		t.Fatal("empty clients dir accepted")
+	if clients, err := LoadClients(t.TempDir()); err != nil || len(clients) != 0 {
+		t.Fatalf("empty clients dir: %v %v", clients, err)
 	}
 	badDir := t.TempDir()
 	_ = os.WriteFile(filepath.Join(badDir, "b.json"), []byte(`{"id":"b","key":"bad","profile":"sm"}`), 0o600)

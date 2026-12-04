@@ -1,0 +1,12 @@
+Package: wukong
+Version: @VERSION@
+Section: net
+Priority: optional
+Architecture: @ARCH@
+Maintainer: Wukong Maintainers <ops@example.invalid>
+Depends: libc6 (>= 2.27), nftables | iptables
+Recommends: ipset
+Description: wukong secure HTTPS gateway
+ nginx + Tongsuo based gateway with TLCP/SM2 dual-stack TLS, fingerprint
+ scrubbing, reverse proxy, njs shield, default-deny firewall, SPA port
+ knocking and a local setup console.

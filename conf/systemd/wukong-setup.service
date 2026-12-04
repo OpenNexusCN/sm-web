@@ -1,0 +1,20 @@
+[Unit]
+Description=wukong setup console (loopback)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/apps/wukong
+ExecStart=/opt/apps/wukong/bin/wukong-setup serve -prefix /opt/apps/wukong -addr 127.0.0.1:8443
+Restart=on-failure
+RestartSec=3
+LimitNOFILE=65535
+ProtectSystem=strict
+ReadWritePaths=/opt/apps/wukong/conf /opt/apps/wukong/data /opt/apps/wukong/logs /opt/apps/wukong/run /opt/apps/wukong/certs /opt/apps/wukong/cache
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

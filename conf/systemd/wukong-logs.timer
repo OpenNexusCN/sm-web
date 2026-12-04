@@ -1,0 +1,10 @@
+[Unit]
+Description=wukong daily log rotation
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

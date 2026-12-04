@@ -1,0 +1,42 @@
+#!/bin/sh
+set -e
+
+PREFIX=/opt/apps/wukong
+
+if ! getent group wukong >/dev/null 2>&1; then
+    groupadd --system wukong || true
+fi
+if ! getent passwd wukong >/dev/null 2>&1; then
+    useradd --system --no-create-home --shell /usr/sbin/nologin --gid wukong wukong || true
+fi
+
+for d in logs run cache data certs; do
+    mkdir -p "$PREFIX/$d"
+done
+chown -R root:root "$PREFIX/conf" "$PREFIX/tools" "$PREFIX/bin" "$PREFIX/njs" "$PREFIX/share" 2>/dev/null || true
+chown -R root:wukong "$PREFIX/conf" 2>/dev/null || true
+chown -R wukong:wukong "$PREFIX/logs" "$PREFIX/cache" "$PREFIX/run" 2>/dev/null || true
+chown -R root:root "$PREFIX/data" "$PREFIX/certs" 2>/dev/null || true
+chmod 0750 "$PREFIX/logs" "$PREFIX/run" "$PREFIX/cache" "$PREFIX/data" "$PREFIX/certs" 2>/dev/null || true
+
+if [ ! -f "$PREFIX/conf/wukong.json" ] && [ -f "$PREFIX/conf/wukong.example.json" ]; then
+    cp "$PREFIX/conf/wukong.example.json" "$PREFIX/conf/wukong.json"
+    chmod 0640 "$PREFIX/conf/wukong.json"
+fi
+if [ ! -f "$PREFIX/certs/default/sign.crt" ] && [ -x "$PREFIX/tools/gen-cert-bundle.sh" ]; then
+    OPENSSL="$PREFIX/tools/openssl" OUT="$PREFIX/certs/default" \
+    OPENSSL_CONF="$PREFIX/conf/openssl.cnf" \
+        "$PREFIX/tools/gen-cert-bundle.sh" >/dev/null 2>&1 || true
+fi
+
+if command -v systemctl >/dev/null 2>&1; then
+    for unit in "$PREFIX"/conf/systemd/*.service "$PREFIX"/conf/systemd/*.timer; do
+        [ -e "$unit" ] || continue
+        ln -sfn "$unit" "/etc/systemd/system/$(basename "$unit")"
+    done
+    systemctl daemon-reload >/dev/null 2>&1 || true
+    systemctl enable wukong.service wukong-knockd.service wukong-setup.service wukong-guard.service wukong-logs.timer >/dev/null 2>&1 || true
+    systemctl restart wukong.service wukong-knockd.service wukong-setup.service wukong-guard.service wukong-logs.timer >/dev/null 2>&1 || true
+fi
+
+exit 0

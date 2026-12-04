@@ -134,9 +134,6 @@ func validateKnock(k KnockConfig) error {
 	if k.Window < 10 || k.Window > 600 {
 		return fmt.Errorf("knock.window out of range (10..600)")
 	}
-	if len(k.Interfaces) == 0 {
-		return fmt.Errorf("knock.interfaces is required when enabled")
-	}
 	if !safePath(k.ActionsFile) || !safePath(k.ClientsDir) {
 		return fmt.Errorf("invalid knock paths")
 	}

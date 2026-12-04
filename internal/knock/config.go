@@ -62,9 +62,8 @@ func LoadClients(dir string) (map[string]Client, error) {
 		}
 		out[c.ID] = c
 	}
-	if len(out) == 0 {
-		return nil, fmt.Errorf("no clients configured in %s", dir)
-	}
+	// An empty clients directory is valid: the daemon runs fail-closed and
+	// the setup console can add clients later.
 	return out, nil
 }
 

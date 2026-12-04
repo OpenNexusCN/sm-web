@@ -1,0 +1,22 @@
+[Unit]
+Description=wukong log-driven ban guard
+After=network-online.target wukong.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/apps/wukong
+ExecStartPre=/opt/apps/wukong/bin/wukong-setup dirs
+ExecStart=/opt/apps/wukong/bin/wukong-guard -config /opt/apps/wukong/conf/wukong.json
+Restart=on-failure
+RestartSec=5
+LimitNOFILE=65535
+AmbientCapabilities=CAP_NET_ADMIN
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW
+ProtectSystem=full
+ReadWritePaths=/opt/apps/wukong
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

@@ -18,3 +18,10 @@
 # 编辑器/系统
 .DS_Store
 *.swp
+
+# accidental local Go builds
+/wukong
+/wukong-setup
+/wukong-knock
+/wukong-knockd
+/wukong-guard

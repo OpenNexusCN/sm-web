@@ -1,0 +1,195 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "版本号，例如 0.1.0"
+        required: true
+      dry_run:
+        description: "只构建，不创建 Release"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  version:
+    runs-on: ubuntu-22.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - id: v
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            V="${{ inputs.version }}"
+          else
+            V="${GITHUB_REF_NAME#v}"
+          fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+
+  test:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+      - run: go vet ./...
+      - run: go test -race ./...
+
+  linux-amd64:
+    needs: [test, version]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: build in Ubuntu 18.04 (glibc 2.27 baseline)
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src ubuntu:18.04 bash -c '
+            set -e
+            sed -i "s/archive.ubuntu.com/old-releases.ubuntu.com/g; s/security.ubuntu.com/old-releases.ubuntu.com/g" /etc/apt/sources.list
+            apt-get update
+            apt-get install -y build-essential perl curl xz-utils zip dpkg-dev
+            curl -fsSL https://go.dev/dl/go1.25.0.linux-amd64.tar.gz | tar -C /usr/local -xz
+            export PATH=/usr/local/go/bin:$PATH
+            make pcre2 zlib tongsuo njs nginx go
+            bash build/package.sh --version "${{ needs.version.outputs.version }}" --arch amd64 --out dist
+          '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-amd64
+          path: dist/*
+
+  linux-arm64:
+    needs: [test, version]
+    runs-on: ubuntu-22.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: build in Ubuntu 18.04 arm64
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src ubuntu:18.04 bash -c '
+            set -e
+            sed -i "s/archive.ubuntu.com/old-releases.ubuntu.com/g; s/security.ubuntu.com/old-releases.ubuntu.com/g" /etc/apt/sources.list
+            apt-get update
+            apt-get install -y build-essential perl curl xz-utils zip dpkg-dev
+            curl -fsSL https://go.dev/dl/go1.25.0.linux-arm64.tar.gz | tar -C /usr/local -xz
+            export PATH=/usr/local/go/bin:$PATH
+            make pcre2 zlib tongsuo njs nginx go
+            bash build/package.sh --version "${{ needs.version.outputs.version }}" --arch arm64 --out dist
+          '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-arm64
+          path: dist/*
+
+  linux-armv7:
+    needs: [test, version]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - name: build in arm32v7 container
+        run: |
+          docker run --rm --platform linux/arm/v7 \
+            -v "$PWD:/src" -w /src arm32v7/ubuntu:18.04 \
+            bash -c '
+              set -e
+              sed -i "s/archive.ubuntu.com/old-releases.ubuntu.com/g; s/security.ubuntu.com/old-releases.ubuntu.com/g" /etc/apt/sources.list
+              apt-get update
+              apt-get install -y build-essential perl curl xz-utils zip dpkg-dev
+              curl -fsSL https://go.dev/dl/go1.25.0.linux-armv6l.tar.gz | tar -C /usr/local -xz
+              export PATH=/usr/local/go/bin:$PATH
+              make pcre2 zlib tongsuo njs nginx go
+              bash build/package.sh --version "${{ needs.version.outputs.version }}" --arch armv7 --out dist --skip-rpm
+            '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-armv7
+          path: dist/*
+
+  rpm-x86_64:
+    needs: [test, version]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: build rpm in CentOS 7 compatible container
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src quay.io/pypa/manylinux2014_x86_64 \
+            bash -c '
+              set -e
+              yum install -y rpm-build zip
+              curl -fsSL https://go.dev/dl/go1.25.0.linux-amd64.tar.gz | tar -C /usr/local -xz
+              export PATH=/usr/local/go/bin:$PATH
+              make pcre2 zlib tongsuo njs nginx go
+              bash build/package.sh --version "${{ needs.version.outputs.version }}" --arch amd64 --out dist --skip-deb --skip-windows
+            '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-rpm-x86_64
+          path: dist/*
+
+  rpm-aarch64:
+    needs: [test, version]
+    runs-on: ubuntu-22.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: build rpm in aarch64 CentOS 7 compatible container
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src quay.io/pypa/manylinux2014_aarch64 \
+            bash -c '
+              set -e
+              yum install -y rpm-build zip
+              curl -fsSL https://go.dev/dl/go1.25.0.linux-arm64.tar.gz | tar -C /usr/local -xz
+              export PATH=/usr/local/go/bin:$PATH
+              make pcre2 zlib tongsuo njs nginx go
+              bash build/package.sh --version "${{ needs.version.outputs.version }}" --arch arm64 --out dist --skip-deb --skip-windows
+            '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-rpm-aarch64
+          path: dist/*
+
+  windows:
+    needs: [test, version]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+      - name: build windows knock client
+        run: |
+          mkdir -p dist
+          CGO_ENABLED=0 GOOS=windows GOARCH=386 \
+            go build -trimpath -ldflags="-s -w" -o dist/wukong-knock-windows-x86.exe ./cmd/wukong-knock
+          cat > dist/knock.example.json <<'EOF'
+          {"server":"10.0.0.5","port":62201,"client_id":"ops-01","key":"REPLACE_WITH_KEY","profile":"sm","default_action":"ssh"}
+          EOF
+          cp packaging/windows/README.txt dist/README.txt
+          (cd dist && zip -q wukong-"${{ needs.version.outputs.version }}"-windows-x86.zip wukong-knock-windows-x86.exe knock.example.json README.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-windows
+          path: dist/*
+
+  release:
+    needs: [version, linux-amd64, linux-arm64, linux-armv7, rpm-x86_64, rpm-aarch64, windows]
+    if: github.event_name == 'push' || inputs.dry_run == false
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: dist
+      - name: checksums
+        run: cd dist && sha256sum * > sha256sums.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event_name == 'push' && github.ref_name || format('v{0}', needs.version.outputs.version) }}
+          name: wukong ${{ needs.version.outputs.version }}
+          files: dist/*
+          generate_release_notes: true

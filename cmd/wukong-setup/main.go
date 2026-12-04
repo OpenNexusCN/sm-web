@@ -42,6 +42,14 @@ func main() {
 		runFW(os.Args[2], os.Args[3:])
 	case "serve":
 		runServe(os.Args[2:])
+	case "logs":
+		if len(os.Args) < 3 {
+			usage()
+			os.Exit(2)
+		}
+		runLogs(os.Args[2], os.Args[3:])
+	case "dirs":
+		runDirs(os.Args[2:])
 	case "help", "-h", "--help":
 		usage()
 	default:
@@ -63,6 +71,8 @@ Usage:
   wukong-setup fw apply|confirm|rollback|status [flags]
   wukong-setup fw allow|ban -ip ADDR [-ports 22] [-ttl 600]
   wukong-setup serve [-prefix DIR] [-addr 127.0.0.1:8443]
+  wukong-setup logs rotate [-prefix DIR]
+  wukong-setup dirs [-prefix DIR]
 `)
 }
 

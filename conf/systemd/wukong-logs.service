@@ -1,0 +1,8 @@
+[Unit]
+Description=wukong log rotation
+After=wukong.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/apps/wukong
+ExecStart=/opt/apps/wukong/bin/wukong-setup logs rotate -prefix /opt/apps/wukong

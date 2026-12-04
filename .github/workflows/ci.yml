@@ -1,0 +1,53 @@
+name: ci
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  go:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+      - name: vet
+        run: go vet ./...
+      - name: test
+        run: go test -race -cover ./...
+
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: build dependencies
+        run: sudo apt-get update && sudo apt-get install -y build-essential perl
+      - name: build nginx + Tongsuo
+        run: make pcre2 zlib tongsuo njs nginx
+      - name: show version
+        run: ./build/out/wukong -V
+      - name: upload nginx binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: wukong-nginx-ci
+          path: build/out/wukong
+
+  scripts:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: shell syntax
+        run: |
+          for f in build/*.sh deploy/*.sh test/integration/*.sh; do
+            bash -n "$f"
+          done
+      - name: javascript syntax
+        run: node --check web/app.js
+      - name: systemd unit presence
+        run: |
+          test -f conf/systemd/wukong.service
+          test -f conf/systemd/wukong-knockd.service
+          test -f conf/systemd/wukong-setup.service
+          test -f conf/systemd/wukong-logs.timer
