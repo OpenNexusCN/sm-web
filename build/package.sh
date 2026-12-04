@@ -49,7 +49,7 @@ OUT="$(cd "$OUT" && pwd)"
 WORK="$OUT/work-$ARCH"
 STAGE="$WORK/stage"
 rm -rf "$WORK" "$STAGE"
-mkdir -p "$STAGE"/{bin,conf/nginx/errors,conf/shield,conf/knock/actions,conf/knock/clients.d,conf/firewall,conf/systemd,tools,share/errors,share/njs,njs}
+mkdir -p "$STAGE"/{bin,conf/nginx/errors,conf/shield,conf/knock/actions,conf/knock/clients.d,conf/firewall,conf/systemd,tools,share/errors,share/njs,njs,certs,logs,run,cache,data}
 
 build_go() {
     local pkg="$1" name="$2"
