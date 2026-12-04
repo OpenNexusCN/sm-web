@@ -8,7 +8,7 @@ cd "$WORK/zlib-${ZLIB_VERSION}"
 # zlib tarballs ship a stub Makefile that only prints "use ./configure";
 # always configure instead of testing for Makefile presence.
 log "configuring zlib ${ZLIB_VERSION}"
-./configure --prefix="$WORK/zlib-install"
+CFLAGS="-fPIC -O2" ./configure --prefix="$WORK/zlib-install"
 log "building zlib"
 make -j"$JOBS"
 make install

@@ -57,6 +57,8 @@ jobs:
             make pcre2 zlib tongsuo njs nginx go
             bash build/package.sh --version "${{ needs.version.outputs.version }}" --arch amd64 --out dist
           '
+      - name: fix artifact ownership
+        run: sudo chown -R "$(id -u):$(id -g)" dist 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         with:
           name: dist-amd64
@@ -79,6 +81,8 @@ jobs:
             make pcre2 zlib tongsuo njs nginx go
             bash build/package.sh --version "${{ needs.version.outputs.version }}" --arch arm64 --out dist
           '
+      - name: fix artifact ownership
+        run: sudo chown -R "$(id -u):$(id -g)" dist 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         with:
           name: dist-arm64
@@ -103,6 +107,8 @@ jobs:
               make pcre2 zlib tongsuo njs nginx go
               bash build/package.sh --version "${{ needs.version.outputs.version }}" --arch armv7 --out dist --skip-rpm
             '
+      - name: fix artifact ownership
+        run: sudo chown -R "$(id -u):$(id -g)" dist 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         with:
           name: dist-armv7
@@ -124,6 +130,8 @@ jobs:
               make pcre2 zlib tongsuo njs nginx go
               bash build/package.sh --version "${{ needs.version.outputs.version }}" --arch amd64 --out dist --skip-deb --skip-windows
             '
+      - name: fix artifact ownership
+        run: sudo chown -R "$(id -u):$(id -g)" dist 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         with:
           name: dist-rpm-x86_64
@@ -146,6 +154,8 @@ jobs:
               make pcre2 zlib tongsuo njs nginx go
               bash build/package.sh --version "${{ needs.version.outputs.version }}" --arch arm64 --out dist --skip-deb --skip-windows
             '
+      - name: fix artifact ownership
+        run: sudo chown -R "$(id -u):$(id -g)" dist 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         with:
           name: dist-rpm-aarch64
@@ -169,6 +179,8 @@ jobs:
           EOF
           cp packaging/windows/README.txt dist/README.txt
           (cd dist && zip -q wukong-"${{ needs.version.outputs.version }}"-windows-x86.zip wukong-knock-windows-x86.exe knock.example.json README.txt)
+      - name: fix artifact ownership
+        run: sudo chown -R "$(id -u):$(id -g)" dist 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         with:
           name: dist-windows
